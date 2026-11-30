@@ -3,6 +3,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
 import '../../../../utils/validators.dart';
+import '../../../../widgets/animated_press_wrapper.dart';
 import '../../domain/entities/checkout_entity.dart';
 import '../viewmodels/checkout_view_model.dart';
 
@@ -369,20 +370,23 @@ class _TakeawayViewState extends State<TakeawayView> {
                         const SizedBox(height: 10),
                         Padding(
                           padding: const EdgeInsets.only(left: 26),
-                          child: OutlinedButton.icon(
-                            onPressed: detectingGps ? null : _detectDistanceViaGps,
-                            icon: const Icon(Icons.my_location, size: 15, color: gold),
-                            label: Text(
-                              detectingGps
-                                  ? 'Mengukur Jarak GPS...'
-                                  : (gpsDistanceKm != null
-                                      ? 'Perbarui Jarak GPS ($gpsDistanceKm km)'
-                                      : 'Input Cepat Jarak via GPS'),
-                              style: const TextStyle(color: cream, fontSize: 11, fontWeight: FontWeight.bold),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: border),
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          child: AnimatedPressWrapper(
+                            enabled: !detectingGps,
+                            child: OutlinedButton.icon(
+                              onPressed: detectingGps ? null : _detectDistanceViaGps,
+                              icon: const Icon(Icons.my_location, size: 15, color: gold),
+                              label: Text(
+                                detectingGps
+                                    ? 'Mengukur Jarak GPS...'
+                                    : (gpsDistanceKm != null
+                                        ? 'Perbarui Jarak GPS ($gpsDistanceKm km)'
+                                        : 'Input Cepat Jarak via GPS'),
+                                style: const TextStyle(color: cream, fontSize: 11, fontWeight: FontWeight.bold),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: border),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              ),
                             ),
                           ),
                         ),
@@ -417,12 +421,16 @@ class _TakeawayViewState extends State<TakeawayView> {
                   childAspectRatio: 3.2,
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
-                  children: CheckoutEntity.pickupTimeSlots.map((timeSlot) => GestureDetector(
+                  children: CheckoutEntity.pickupTimeSlots.map((timeSlot) => AnimatedPressWrapper(
+                    pressedScale: 0.96,
+                    borderRadius: BorderRadius.circular(8),
                     onTap: () {
                       setState(() => selectedTime = timeSlot);
                       _fetchQueueEstimate();
                     },
-                    child: Container(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: selectedTime == timeSlot ? green : brown2,
@@ -614,24 +622,27 @@ class _TakeawayViewState extends State<TakeawayView> {
                 SizedBox(
                   width: double.infinity,
                   height: 50,
-                  child: ElevatedButton(
-                    onPressed: (busy || !widget.state.isOperatingHours) ? null : submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: green,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: Colors.grey.shade800,
-                      disabledForegroundColor: Colors.white54,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
-                    ),
-                    child: Text(
-                      busy
-                          ? 'Memproses...'
-                          : (!widget.state.isOperatingHours
-                              ? 'Tutup (Buka 17:30 – 21:30 WIB)'
-                              : (selectedPaymentMethod == 'cash'
-                                  ? 'Buat Tiket (Bayar di Kasir)'
-                                  : 'Lanjut ke Pembayaran Midtrans')),
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  child: AnimatedPressWrapper(
+                    enabled: !(busy || !widget.state.isOperatingHours),
+                    child: ElevatedButton(
+                      onPressed: (busy || !widget.state.isOperatingHours) ? null : submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: green,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: Colors.grey.shade800,
+                        disabledForegroundColor: Colors.white54,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                      ),
+                      child: Text(
+                        busy
+                            ? 'Memproses...'
+                            : (!widget.state.isOperatingHours
+                                ? 'Tutup (Buka 17:30 – 21:30 WIB)'
+                                : (selectedPaymentMethod == 'cash'
+                                    ? 'Buat Tiket (Bayar di Kasir)'
+                                    : 'Lanjut ke Pembayaran Midtrans')),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
                 ),
@@ -646,9 +657,13 @@ class _TakeawayViewState extends State<TakeawayView> {
 
   Widget _buildPaymentChoiceTile(String code, String title, String subtitle) {
     final isSelected = selectedPaymentMethod == code;
-    return GestureDetector(
+    return AnimatedPressWrapper(
+      pressedScale: 0.98,
+      borderRadius: BorderRadius.circular(10),
       onTap: () => setState(() => selectedPaymentMethod = code),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isSelected ? const Color(0xFFE69616).withValues(alpha: 0.15) : brown2,
@@ -712,7 +727,9 @@ class _TakeawayViewState extends State<TakeawayView> {
   Widget _buildDateCard(String label, String iso) {
     final isSelected = selectedDate == label;
     return Expanded(
-      child: GestureDetector(
+      child: AnimatedPressWrapper(
+        pressedScale: 0.96,
+        borderRadius: BorderRadius.circular(8),
         onTap: () {
           setState(() {
             selectedDate = label;
@@ -720,7 +737,9 @@ class _TakeawayViewState extends State<TakeawayView> {
           });
           _fetchQueueEstimate();
         },
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           alignment: Alignment.center,
           decoration: BoxDecoration(

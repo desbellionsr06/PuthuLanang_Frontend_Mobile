@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
+import '../../../../widgets/animated_press_wrapper.dart';
 import '../../../../widgets/app_card.dart';
+import '../../../../widgets/entrance_motion.dart';
 import '../../../checkout/presentation/views/takeaway_view.dart';
 import '../viewmodels/orders_view_model.dart';
 
@@ -114,14 +116,24 @@ class _OrdersViewState extends State<OrdersView> {
               onPressed: () => Navigator.pop(context),
             ),
           ),
-          body: _viewModel.isLoading
-              ? const Center(child: CircularProgressIndicator(color: gold))
-              : RefreshIndicator(
-                  color: gold,
-                  backgroundColor: brown2,
-                  onRefresh: () => _viewModel.refreshOrderHistory(widget.state),
-                  child: _buildList(),
-                ),
+          body: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 240),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: _viewModel.isLoading
+                ? const Center(
+                    key: ValueKey('orders-loading'),
+                    child: CircularProgressIndicator(color: gold),
+                  )
+                : RefreshIndicator(
+                    key: const ValueKey('orders-loaded'),
+                    color: gold,
+                    backgroundColor: brown2,
+                    onRefresh: () =>
+                        _viewModel.refreshOrderHistory(widget.state),
+                    child: _buildList(),
+                  ),
+          ),
         );
       },
     );
@@ -139,8 +151,11 @@ class _OrdersViewState extends State<OrdersView> {
         if (orders.isEmpty)
           _buildEmpty()
         else
-          for (final order in orders) ...[
-            _buildOrderCard(order),
+          for (var i = 0; i < orders.length; i++) ...[
+            EntranceMotion(
+              index: i,
+              child: _buildOrderCard(orders[i]),
+            ),
             const SizedBox(height: 12),
           ],
       ],
@@ -296,25 +311,27 @@ class _OrdersViewState extends State<OrdersView> {
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () {
-                widget.state.reorderFromMap(order);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => TakeawayView(state: widget.state),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.replay_rounded, size: 16),
-              label: const Text('Pesan Lagi',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: green,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16)),
+            child: AnimatedPressWrapper(
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  widget.state.reorderFromMap(order);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => TakeawayView(state: widget.state),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.replay_rounded, size: 16),
+                label: const Text('Pesan Lagi',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: green,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                ),
               ),
             ),
           ),

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
+import '../../../../widgets/animated_press_wrapper.dart';
 import '../../../../widgets/app_card.dart';
+import '../../../../widgets/entrance_motion.dart';
 import '../viewmodels/ai_insight_view_model.dart';
 
 class AiInsightView extends StatefulWidget {
@@ -144,96 +146,118 @@ class _AiInsightViewState extends State<AiInsightView> {
               ],
 
               // --- 1. INPUT PERANGKAT KERAS: GPS GEOLOCATOR ---
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.my_location, color: gold, size: 20),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Input Cepat Lokasi (Hardware GPS)',
-                            style: TextStyle(
-                                color: cream,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14),
+              EntranceMotion(
+                index: 0,
+                child: AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.my_location, color: gold, size: 20),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Input Cepat Lokasi (Hardware GPS)',
+                              style: TextStyle(
+                                  color: cream,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _viewModel.locationResult != null
-                          ? 'Jarak Anda ke Gerai Celaket: ${_viewModel.locationResult!.distanceKm} km (${_viewModel.locationResult!.latitude.toStringAsFixed(4)}, ${_viewModel.locationResult!.longitude.toStringAsFixed(4)})'
-                          : 'Aktifkan GPS perangkat untuk mengukur jarak otomatis ke dapur Puthu Lanang Malang.',
-                      style: TextStyle(
-                        color: _viewModel.locationResult != null ? gold : muted,
-                        fontSize: 12,
+                        ],
                       ),
-                    ),
-                    if (_viewModel.gpsError != null) ...[
                       const SizedBox(height: 6),
                       Text(
-                        'Info GPS: ${_viewModel.gpsError} (menggunakan koordinat default gerai)',
-                        style: const TextStyle(
-                            color: Colors.orangeAccent, fontSize: 11),
+                        _viewModel.locationResult != null
+                            ? 'Jarak Anda ke Gerai Celaket: ${_viewModel.locationResult!.distanceKm} km (${_viewModel.locationResult!.latitude.toStringAsFixed(4)}, ${_viewModel.locationResult!.longitude.toStringAsFixed(4)})'
+                            : 'Aktifkan GPS perangkat untuk mengukur jarak otomatis ke dapur Puthu Lanang Malang.',
+                        style: TextStyle(
+                          color: _viewModel.locationResult != null ? gold : muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                      if (_viewModel.gpsError != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Info GPS: ${_viewModel.gpsError} (menggunakan koordinat default gerai)',
+                          style: const TextStyle(
+                              color: Colors.orangeAccent, fontSize: 11),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _slots.map((slot) {
+                          final isSelected = slot == _selectedSlot;
+                          return ChoiceChip(
+                            label:
+                                Text(slot, style: const TextStyle(fontSize: 11)),
+                            selected: isSelected,
+                            selectedColor: green,
+                            backgroundColor: brown,
+                            labelStyle: TextStyle(
+                              color: isSelected ? Colors.white : muted,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            onSelected: (_) {
+                              setState(() => _selectedSlot = slot);
+                              _viewModel.analyzeQueueWithGps(
+                                timeSlot: slot,
+                                token: widget.appState.jwtToken,
+                              );
+                            },
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: AnimatedPressWrapper(
+                          enabled: !_viewModel.isLoadingGps,
+                          child: ElevatedButton.icon(
+                            onPressed: _viewModel.isLoadingGps
+                                ? null
+                                : () => _viewModel.analyzeQueueWithGps(
+                                      timeSlot: _selectedSlot,
+                                      token: widget.appState.jwtToken,
+                                    ),
+                            icon: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 180),
+                              child: _viewModel.isLoadingGps
+                                  ? const SizedBox(
+                                      key: ValueKey('gps-loading'),
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2, color: Colors.white),
+                                    )
+                                  : const Icon(
+                                      Icons.gps_fixed,
+                                      key: ValueKey('gps-idle'),
+                                      size: 18,
+                                    ),
+                            ),
+                            label: Text(
+                              _viewModel.isLoadingGps
+                                  ? 'Mengkalkulasi GPS & AI...'
+                                  : 'Ambil Lokasi GPS & Cek Antrean',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: green,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                            ),
+                          ),
+                        ),
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _slots.map((slot) {
-                        final isSelected = slot == _selectedSlot;
-                        return ChoiceChip(
-                          label:
-                              Text(slot, style: const TextStyle(fontSize: 11)),
-                          selected: isSelected,
-                          selectedColor: green,
-                          backgroundColor: brown,
-                          labelStyle: TextStyle(
-                            color: isSelected ? Colors.white : muted,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          onSelected: (_) {
-                            setState(() => _selectedSlot = slot);
-                            _viewModel.analyzeQueueWithGps(
-                              timeSlot: slot,
-                              token: widget.appState.jwtToken,
-                            );
-                          },
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: _viewModel.isLoadingGps
-                            ? null
-                            : () => _viewModel.analyzeQueueWithGps(
-                                  timeSlot: _selectedSlot,
-                                  token: widget.appState.jwtToken,
-                                ),
-                        icon: const Icon(Icons.gps_fixed, size: 18),
-                        label: Text(
-                          _viewModel.isLoadingGps
-                              ? 'Mengkalkulasi GPS & AI...'
-                              : 'Ambil Lokasi GPS & Cek Antrean',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: green,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
 
@@ -507,58 +531,82 @@ class _AiInsightViewState extends State<AiInsightView> {
                         ),
                       ],
                     ),
-                    if (_viewModel.isLoadingMenu) ...[
-                      const SizedBox(height: 12),
-                      const Center(
-                          child: CircularProgressIndicator(color: gold)),
-                    ] else if (_viewModel.menuInsight != null) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: brown,
-                          borderRadius: BorderRadius.circular(12),
-                          border:
-                              Border.all(color: gold.withValues(alpha: 0.4)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _viewModel.menuInsight!['recommendation_title']
-                                      ?.toString() ??
-                                  'Paket Rekomendasi',
-                              style: const TextStyle(
-                                  color: cream,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _viewModel.menuInsight!['reason']?.toString() ??
-                                  '',
-                              style:
-                                  const TextStyle(color: muted, fontSize: 11),
-                            ),
-                            const SizedBox(height: 10),
-                            SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton.icon(
-                                onPressed: () => _addRecommendedItemsToCart(
-                                    _viewModel.menuInsight),
-                                icon: const Icon(Icons.add_shopping_cart,
-                                    size: 16),
-                                label: const Text('Tambah ke Keranjang',
-                                    style: TextStyle(fontSize: 12)),
-                                style: ElevatedButton.styleFrom(
-                                    backgroundColor: gold,
-                                    foregroundColor: brown),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 240),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      child: _viewModel.isLoadingMenu
+                          ? const Padding(
+                              key: ValueKey('menu-ai-loading'),
+                              padding: EdgeInsets.only(top: 12),
+                              child: Center(
+                                  child: CircularProgressIndicator(color: gold)),
+                            )
+                          : (_viewModel.menuInsight != null
+                              ? Padding(
+                                  key: ValueKey<String>(
+                                    'menu-ai-${_viewModel.menuInsight!['recommendation_title']}',
+                                  ),
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: brown,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                          color: gold.withValues(alpha: 0.4)),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _viewModel.menuInsight![
+                                                      'recommendation_title']
+                                                  ?.toString() ??
+                                              'Paket Rekomendasi',
+                                          style: const TextStyle(
+                                              color: cream,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          _viewModel.menuInsight!['reason']
+                                                  ?.toString() ??
+                                              '',
+                                          style: const TextStyle(
+                                              color: muted, fontSize: 11),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        SizedBox(
+                                          width: double.infinity,
+                                          child: AnimatedPressWrapper(
+                                            child: ElevatedButton.icon(
+                                              onPressed: () =>
+                                                  _addRecommendedItemsToCart(
+                                                      _viewModel.menuInsight),
+                                              icon: const Icon(
+                                                  Icons.add_shopping_cart,
+                                                  size: 16),
+                                              label: const Text(
+                                                  'Tambah ke Keranjang',
+                                                  style: TextStyle(
+                                                      fontSize: 12)),
+                                              style: ElevatedButton.styleFrom(
+                                                  backgroundColor: gold,
+                                                  foregroundColor: brown),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : const SizedBox.shrink(
+                                  key: ValueKey('menu-ai-idle'),
+                                )),
+                    ),
                   ],
                 ),
               ),

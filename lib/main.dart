@@ -13,6 +13,7 @@ import 'features/menu/presentation/views/story_view.dart';
 import 'features/orders/presentation/views/ticket_view.dart';
 import 'features/profile/presentation/views/profile_view.dart';
 import 'state/app_state.dart';
+import 'widgets/floating_nav_bar.dart';
 
 export 'core/theme/app_theme.dart';
 
@@ -114,14 +115,22 @@ class _PuthuLanangAppState extends State<PuthuLanangApp> {
               ),
             );
           },
-          home: !state.isRestored
-              ? const Scaffold(
-                  backgroundColor: brown,
-                  body: Center(
-                    child: CircularProgressIndicator(color: green),
-                  ),
-                )
-              : (state.loggedIn ? MainShell(state: state) : AuthView(state: state)),
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: !state.isRestored
+                ? const Scaffold(
+                    key: ValueKey('app-restoring'),
+                    backgroundColor: brown,
+                    body: Center(
+                      child: CircularProgressIndicator(color: green),
+                    ),
+                  )
+                : (state.loggedIn
+                    ? MainShell(key: const ValueKey('app-main-shell'), state: state)
+                    : AuthView(key: const ValueKey('app-auth-view'), state: state)),
+          ),
         );
       },
     );
@@ -139,19 +148,44 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeView(state: state),
-      MenuView(state: state),
-      StoryView(state: state),
-      TicketView(state: state),
-      ProfileView(state: state),
+      HomeView(key: const ValueKey<int>(0), state: state),
+      MenuView(key: const ValueKey<int>(1), state: state),
+      StoryView(key: ValueKey<int>(2), state: state),
+      TicketView(key: const ValueKey<int>(3), state: state),
+      ProfileView(key: const ValueKey<int>(4), state: state),
     ];
 
     return Scaffold(
+      extendBody: true,
       body: SafeArea(
-        child: pages[state.tab],
+        bottom: false,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 230),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) {
+            final slideAnimation = Tween<Offset>(
+              begin: const Offset(0, 0.025),
+              end: Offset.zero,
+            ).animate(
+              CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutCubic,
+              ),
+            );
+            return FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: slideAnimation,
+                child: child,
+              ),
+            );
+          },
+          child: pages[state.tab],
+        ),
       ),
-      bottomNavigationBar: _ModernBottomNavBar(
-        state: state,
+      bottomNavigationBar: FloatingNavBar(
+        currentIndex: state.tab,
         onTabSelected: (i) {
           // Jika pengguna memilih tab Pesanan (3) atau Profil (4) tetapi belum login,
           // arahkan terlebih dahulu ke halaman Auth (Masuk/Daftar).
@@ -172,148 +206,6 @@ class MainShell extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ModernBottomNavBar extends StatelessWidget {
-  final AppState state;
-  final void Function(int) onTabSelected;
-
-  const _ModernBottomNavBar({
-    required this.state,
-    required this.onTabSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    // Fallback minimum padding: jika bottomInset 0 (browser web standar), beri 16px.
-    // Jika ada home indicator iOS (~34px), beri bottomInset + 8px agar tidak menempel.
-    final effectiveBottomPadding = bottomInset > 0 ? (bottomInset + 8.0) : 16.0;
-
-    const tabs = [
-      _NavTabItem(
-        label: 'Beranda',
-        activeIcon: Icons.home,
-        inactiveIcon: Icons.home_outlined,
-      ),
-      _NavTabItem(
-        label: 'Menu',
-        activeIcon: Icons.restaurant_menu,
-        inactiveIcon: Icons.restaurant_menu_outlined,
-      ),
-      _NavTabItem(
-        label: 'Cerita',
-        activeIcon: Icons.auto_stories,
-        inactiveIcon: Icons.auto_stories_outlined,
-      ),
-      _NavTabItem(
-        label: 'Pesanan',
-        activeIcon: Icons.confirmation_num,
-        inactiveIcon: Icons.confirmation_num_outlined,
-      ),
-      _NavTabItem(
-        label: 'Profil',
-        activeIcon: Icons.person,
-        inactiveIcon: Icons.person_outline,
-      ),
-    ];
-
-    return Container(
-      decoration: BoxDecoration(
-        color: brown2,
-        border: Border(
-          top: BorderSide(
-            color: Colors.white.withValues(alpha: 0.08),
-            width: 0.8,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 10,
-            offset: const Offset(0, -3),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(4, 8, 4, effectiveBottomPadding),
-          child: Row(
-            children: List.generate(tabs.length, (index) {
-              final tab = tabs[index];
-              final isSelected = state.tab == index;
-
-              return Expanded(
-                child: InkWell(
-                  onTap: () => onTabSelected(index),
-                  borderRadius: BorderRadius.circular(16),
-                  splashColor: green.withValues(alpha: 0.15),
-                  highlightColor: Colors.transparent,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Pill Indicator Modern ala WhatsApp
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeOutCubic,
-                          width: 58,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? green.withValues(alpha: 0.28)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            isSelected ? tab.activeIcon : tab.inactiveIcon,
-                            size: 23,
-                            color: isSelected ? gold : muted,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        // Label teks rapi & terlindungi dari font scaling ekstrem
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            tab.label,
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              color: isSelected ? cream : muted,
-                              fontSize: 11,
-                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavTabItem {
-  final String label;
-  final IconData activeIcon;
-  final IconData inactiveIcon;
-
-  const _NavTabItem({
-    required this.label,
-    required this.activeIcon,
-    required this.inactiveIcon,
-  });
 }
 
 String rupiah(int n) {

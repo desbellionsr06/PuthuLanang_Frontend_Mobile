@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
+import '../../../../widgets/animated_press_wrapper.dart';
 import '../../../../widgets/app_card.dart';
+import '../../../../widgets/entrance_motion.dart';
 
 class StoryView extends StatefulWidget {
   final AppState state;
@@ -23,106 +25,124 @@ class _StoryViewState extends State<StoryView> {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return ListView(
       controller: _scrollController,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 116 + bottomInset),
       children: [
-        Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: green,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              alignment: Alignment.center,
-              child: const Text('PL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-            ),
-            const SizedBox(width: 8),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Puthu Lanang', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
-                Text('Mobile Smart Takeaway App', style: TextStyle(color: muted, fontSize: 9)),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: brown2,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: border),
-            ),
-            child: const Text('📜 ARSIP PUSAKA • SEJAK 1935', style: TextStyle(color: gold, fontSize: 10, fontWeight: FontWeight.bold)),
-          ),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Menjaga Keharuman\nMalam Malang\nSelama Tiga Generasi',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: cream, fontSize: 22, fontWeight: FontWeight.w900, height: 1.2),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'Dari sebuah gerobak sederhana di sudut Jalan Jaksa Agung Suprapto hingga menjadi warisan kuliner legendaris yang menghangatkan malam kota Malang.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: muted, fontSize: 12, height: 1.4),
-        ),
-        const SizedBox(height: 20),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 2.2,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          children: [
-            _buildStatBox('1935', 'TAHUN BERDIRI'),
-            _buildStatBox('3 Gen', 'PENGASUH RESEP'),
-            _buildStatBox('100%', 'BAMBU ALAMI'),
-            _buildStatBox('Celaket', 'KAWASAN LEGENDARIS'),
-          ],
-        ),
-        const SizedBox(height: 20),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        EntranceMotion(
+          index: 0,
+          child: Row(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: green,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                alignment: Alignment.center,
+                child: const Text('PL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+              ),
+              const SizedBox(width: 8),
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('BATAS WAKTU & PERTAHANAN', style: TextStyle(color: gold, fontSize: 10, fontWeight: FontWeight.bold)),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: brown, borderRadius: BorderRadius.circular(4)),
-                    child: const Text('Arsip Foto', style: TextStyle(color: muted, fontSize: 9)),
-                  ),
+                  Text('Puthu Lanang', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                  Text('Mobile Smart Takeaway App', style: TextStyle(color: muted, fontSize: 9)),
                 ],
               ),
-              const SizedBox(height: 8),
-              const Text('Menyalakan Api Kecil di Tengah\nDinginnya Malam Malang', style: TextStyle(color: cream, fontWeight: FontWeight.bold, fontSize: 15)),
-              const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.asset(
-                  'assets/images/api_kecil_malam_malang.png',
-                  height: 150,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    height: 150,
-                    width: double.infinity,
-                    color: border,
-                    child: const Center(child: Icon(Icons.image, color: muted, size: 40)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        EntranceMotion(
+          index: 1,
+          child: Column(
+            children: [
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: brown2,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: border),
                   ),
+                  child: const Text('📜 ARSIP PUSAKA • SEJAK 1935', style: TextStyle(color: gold, fontSize: 10, fontWeight: FontWeight.bold)),
                 ),
               ),
+              const SizedBox(height: 12),
+              const Text(
+                'Menjaga Keharuman\nMalam Malang\nSelama Tiga Generasi',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: cream, fontSize: 22, fontWeight: FontWeight.w900, height: 1.2),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Dari sebuah gerobak sederhana di sudut Jalan Jaksa Agung Suprapto hingga menjadi warisan kuliner legendaris yang menghangatkan malam kota Malang.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: muted, fontSize: 12, height: 1.4),
+              ),
             ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        EntranceMotion(
+          index: 2,
+          child: GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            childAspectRatio: 2.2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            children: [
+              _buildStatBox('1935', 'TAHUN BERDIRI'),
+              _buildStatBox('3 Gen', 'PENGASUH RESEP'),
+              _buildStatBox('100%', 'BAMBU ALAMI'),
+              _buildStatBox('Celaket', 'KAWASAN LEGENDARIS'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        EntranceMotion(
+          index: 3,
+          child: AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('BATAS WAKTU & PERTAHANAN', style: TextStyle(color: gold, fontSize: 10, fontWeight: FontWeight.bold)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(color: brown, borderRadius: BorderRadius.circular(4)),
+                      child: const Text('Arsip Foto', style: TextStyle(color: muted, fontSize: 9)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Text('Menyalakan Api Kecil di Tengah\nDinginnya Malam Malang', style: TextStyle(color: cream, fontWeight: FontWeight.bold, fontSize: 15)),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.asset(
+                    'assets/images/api_kecil_malam_malang.png',
+                    height: 150,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      height: 150,
+                      width: double.infinity,
+                      color: border,
+                      child: const Center(child: Icon(Icons.image, color: muted, size: 40)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 20),
@@ -284,38 +304,42 @@ class _StoryViewState extends State<StoryView> {
         Row(
           children: [
             Expanded(
-              child: OutlinedButton(
-                onPressed: () {
-                  _scrollController.animateTo(
-                    0,
-                    duration: const Duration(milliseconds: 500),
-                    curve: Curves.easeInOut,
-                  );
-                },
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: border),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              child: AnimatedPressWrapper(
+                child: OutlinedButton(
+                  onPressed: () {
+                    _scrollController.animateTo(
+                      0,
+                      duration: const Duration(milliseconds: 500),
+                      curve: Curves.easeInOut,
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: border),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text('⬆️ Kembali ke Atas', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
-                child: const Text('⬆️ Kembali ke Atas', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: ElevatedButton(
-                onPressed: () => widget.state.setTab(1),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: green,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              child: AnimatedPressWrapper(
+                child: ElevatedButton(
+                  onPressed: () => widget.state.setTab(1),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: green,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: const Text('🛒 Lihat Menu', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
-                child: const Text('🛒 Lihat Menu', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 30),
+        const SizedBox(height: 12),
       ],
     );
   }

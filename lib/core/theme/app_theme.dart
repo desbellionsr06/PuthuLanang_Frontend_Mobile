@@ -7,6 +7,7 @@ const cream = Color(0xFFF8F4EC);
 const gold = Color.fromARGB(255, 230, 150, 22);
 const green = Color(0xFF2E7D32);
 const muted = Color(0xFFC5B8A8);
+const espressoGlass = Color(0xFF201610);
 
 String rupiah(int n) {
   return 'Rp ${n.toString().replaceAllMapped(

@@ -4,6 +4,8 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
 import '../../../../utils/validators.dart';
+import '../../../../widgets/animated_press_wrapper.dart';
+import '../../../../widgets/entrance_motion.dart';
 import '../viewmodels/auth_view_model.dart';
 
 class AuthView extends StatefulWidget {
@@ -217,152 +219,178 @@ class _AuthViewState extends State<AuthView> {
                       const SizedBox(height: 30),
 
                       // LOGO TENGAH & JUDUL
-                      Center(
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 64,
-                              height: 64,
-                              decoration: BoxDecoration(
-                                color: green,
-                                borderRadius: BorderRadius.circular(16),
+                      EntranceMotion(
+                        index: 0,
+                        child: Center(
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 64,
+                                height: 64,
+                                decoration: BoxDecoration(
+                                  color: green,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: const Center(
+                                  child: Icon(Icons.local_fire_department,
+                                      color: brown, size: 34),
+                                ),
                               ),
-                              child: const Center(
-                                child: Icon(Icons.local_fire_department,
-                                    color: brown, size: 34),
+                              const SizedBox(height: 16),
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 220),
+                                child: Text(
+                                  isForgotStep
+                                      ? 'Pulihkan Password'
+                                      : (isOtpStep
+                                          ? 'Verifikasi WhatsApp'
+                                          : 'Puthu Lanang Malang'),
+                                  key: ValueKey<String>(
+                                      '$isForgotStep-$isOtpStep'),
+                                  style: const TextStyle(
+                                      color: cream,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w900),
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              isForgotStep
-                                  ? 'Pulihkan Password'
-                                  : (isOtpStep
-                                      ? 'Verifikasi WhatsApp'
-                                      : 'Puthu Lanang Malang'),
-                              style: const TextStyle(
-                                  color: cream,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              isForgotStep
-                                  ? 'Masukkan nomor WA untuk reset sandi'
-                                  : (isOtpStep
-                                      ? 'Masukkan 4 digit kode yang dikirim via WA'
-                                      : 'Pelanggan End-User Mobile App'),
-                              style: const TextStyle(
-                                  color: gold,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold),
-                            ),
-                          ],
+                              const SizedBox(height: 4),
+                              Text(
+                                isForgotStep
+                                    ? 'Masukkan nomor WA untuk reset sandi'
+                                    : (isOtpStep
+                                        ? 'Masukkan 4 digit kode yang dikirim via WA'
+                                        : 'Pelanggan End-User Mobile App'),
+                                style: const TextStyle(
+                                    color: gold,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
 
                       const SizedBox(height: 24),
 
                       // KARTU UTAMA FORM
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: brown2,
-                          border: Border.all(color: border),
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            children: [
-                              if (!isOtpStep && !isForgotStep) ...[
-                                Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    color: brown,
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: border),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: GestureDetector(
-                                          onTap: busy
-                                              ? null
-                                              : () => switchMode(false),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                vertical: 10),
-                                            alignment: Alignment.center,
-                                            decoration: BoxDecoration(
-                                              color: !register
-                                                  ? green
-                                                  : Colors.transparent,
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            child: FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              child: Padding(
+                      EntranceMotion(
+                        index: 1,
+                        child: Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: brown2,
+                            border: Border.all(color: border),
+                            borderRadius: BorderRadius.circular(22),
+                          ),
+                          child: Form(
+                            key: _formKey,
+                            child: AnimatedSize(
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOutCubic,
+                              alignment: Alignment.topCenter,
+                              child: Column(
+                                children: [
+                                  if (!isOtpStep && !isForgotStep) ...[
+                                    Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: brown,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(color: border),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: AnimatedPressWrapper(
+                                              pressedScale: 0.97,
+                                              enabled: !busy,
+                                              onTap: busy
+                                                  ? null
+                                                  : () => switchMode(false),
+                                              child: AnimatedContainer(
+                                                duration: const Duration(
+                                                    milliseconds: 220),
+                                                curve: Curves.easeOutCubic,
                                                 padding:
                                                     const EdgeInsets.symmetric(
+                                                        vertical: 10),
+                                                alignment: Alignment.center,
+                                                decoration: BoxDecoration(
+                                                  color: !register
+                                                      ? green
+                                                      : Colors.transparent,
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Padding(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
                                                         horizontal: 4),
-                                                child: Text(
-                                                  'Masuk Akun',
-                                                  style: TextStyle(
-                                                      color: !register
-                                                          ? Colors.white
-                                                          : muted,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      fontSize: 13),
+                                                    child: Text(
+                                                      'Masuk Akun',
+                                                      style: TextStyle(
+                                                          color: !register
+                                                              ? Colors.white
+                                                              : muted,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 13),
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
                                           ),
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: GestureDetector(
-                                          onTap: busy
-                                              ? null
-                                              : () => switchMode(true),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                vertical: 10),
-                                            alignment: Alignment.center,
-                                            decoration: BoxDecoration(
-                                              color: register
-                                                  ? green
-                                                  : Colors.transparent,
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            child: FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              child: Padding(
+                                          Expanded(
+                                            child: AnimatedPressWrapper(
+                                              pressedScale: 0.97,
+                                              enabled: !busy,
+                                              onTap: busy
+                                                  ? null
+                                                  : () => switchMode(true),
+                                              child: AnimatedContainer(
+                                                duration: const Duration(
+                                                    milliseconds: 220),
+                                                curve: Curves.easeOutCubic,
                                                 padding:
                                                     const EdgeInsets.symmetric(
+                                                        vertical: 10),
+                                                alignment: Alignment.center,
+                                                decoration: BoxDecoration(
+                                                  color: register
+                                                      ? green
+                                                      : Colors.transparent,
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Padding(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
                                                         horizontal: 4),
-                                                child: Text(
-                                                  'Daftar Akun Baru',
-                                                  style: TextStyle(
-                                                      color: register
-                                                          ? Colors.white
-                                                          : muted,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      fontSize: 13),
+                                                    child: Text(
+                                                      'Daftar Akun Baru',
+                                                      style: TextStyle(
+                                                          color: register
+                                                              ? Colors.white
+                                                              : muted,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 13),
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
                                           ),
-                                        ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 20),
-                              ],
+                                    ),
+                                    const SizedBox(height: 20),
+                                  ],
 
                               if (isOtpStep) ...[
                                 _field(
@@ -468,42 +496,65 @@ class _AuthViewState extends State<AuthView> {
 
                               SizedBox(
                                 width: double.infinity,
-                                child: ElevatedButton(
-                                  onPressed: busy
-                                      ? null
-                                      : (isOtpStep ? verifyAndSubmit : submit),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: green,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 14),
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(14)),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        busy
-                                            ? 'Memproses...'
-                                            : isOtpStep
-                                                ? (isForgotStep
-                                                    ? 'Reset Password'
-                                                    : 'Verifikasi & Daftar')
-                                                : (!register
-                                                    ? 'Masuk Sekarang'
-                                                    : 'Kirim Kode OTP'),
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15),
+                                child: AnimatedPressWrapper(
+                                  enabled: !busy,
+                                  child: ElevatedButton(
+                                    onPressed: busy
+                                        ? null
+                                        : (isOtpStep ? verifyAndSubmit : submit),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: green,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 14),
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(14)),
+                                    ),
+                                    child: AnimatedSwitcher(
+                                      duration:
+                                          const Duration(milliseconds: 180),
+                                      child: Row(
+                                        key: ValueKey<String>(
+                                            '$busy-$isOtpStep-$isForgotStep-$register'),
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          if (busy) ...[
+                                            const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                          ],
+                                          Text(
+                                            busy
+                                                ? 'Memproses...'
+                                                : isOtpStep
+                                                    ? (isForgotStep
+                                                        ? 'Reset Password'
+                                                        : 'Verifikasi & Daftar')
+                                                    : (!register
+                                                        ? 'Masuk Sekarang'
+                                                        : 'Kirim Kode OTP'),
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15),
+                                          ),
+                                          if (!busy) ...[
+                                            const SizedBox(width: 8),
+                                            const Text('→',
+                                                style: TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 16)),
+                                          ],
+                                        ],
                                       ),
-                                      const SizedBox(width: 8),
-                                      const Text('→',
-                                          style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 16)),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -511,6 +562,8 @@ class _AuthViewState extends State<AuthView> {
                           ),
                         ),
                       ),
+                    ),
+                  ),
                     ],
                   ),
                 ),

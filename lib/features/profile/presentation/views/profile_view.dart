@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
+import '../../../../widgets/animated_press_wrapper.dart';
 import '../../../../widgets/app_card.dart';
+import '../../../../widgets/entrance_motion.dart';
 import '../../../ai_insight/presentation/views/ai_insight_view.dart';
 import '../../../orders/presentation/views/orders_view.dart';
 import '../viewmodels/profile_view_model.dart';
@@ -101,9 +103,10 @@ class _ProfileViewState extends State<ProfileView> {
   }
 
   Widget _row(IconData i, String s, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
+    return AnimatedPressWrapper(
+      pressedScale: 0.985,
       borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
         child: Row(
@@ -129,135 +132,123 @@ class _ProfileViewState extends State<ProfileView> {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) {
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 116 + bottomInset),
           children: [
-            const Text(
-              'Profil Pelanggan',
-              style: TextStyle(
-                color: cream,
-                fontSize: 21,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const Text(
-              'Informasi akun & pengalaman Puthu Lanang.',
-              style: TextStyle(
-                color: muted,
-                fontSize: 11,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // KARTU PROFIL & VIP BUTTON
-            AppCard(
-              child: Row(
+            const EntranceMotion(
+              index: 0,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: green,
-                    child: Text(
-                      widget.state.userName.isEmpty
-                          ? 'P'
-                          : widget.state.userName[0].toUpperCase(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 20,
-                      ),
+                  Text(
+                    'Profil Pelanggan',
+                    style: TextStyle(
+                      color: cream,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.state.userName.isEmpty
-                              ? 'Pecinta Kuliner'
-                              : widget.state.userName,
-                          style: const TextStyle(
-                            color: cream,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Text(
-                          widget.state.phone,
-                          style: const TextStyle(
-                            color: muted,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        InkWell(
-                          onTap: () => _showVipPaymentDialog(context),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: gold.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: gold.withValues(alpha: 0.4)),
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                _viewModel.isVip
-                                    ? '★ VIP Member (Aktif)'
-                                    : '☆ Upgrade ke VIP Member (Rp 10.000)',
-                                maxLines: 1,
-                                style: const TextStyle(
-                                  color: gold,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                  Text(
+                    'Informasi akun & pengalaman Puthu Lanang.',
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 11,
                     ),
                   ),
                 ],
               ),
             ),
+            const SizedBox(height: 16),
 
-            const SizedBox(height: 12),
-
-            // AI SMART QUEUE ESTIMATOR -> AiInsightView (MVVM)
-            InkWell(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AiInsightView(appState: widget.state),
-                ),
-              ),
-              borderRadius: BorderRadius.circular(18),
-              child: const AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            // KARTU PROFIL & VIP BUTTON
+            EntranceMotion(
+              index: 1,
+              child: AppCard(
+                child: Row(
                   children: [
-                    Row(
-                      children: [
-                        Icon(Icons.auto_awesome, color: gold),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'AI Smart Queue & Menu Insight',
-                            style: TextStyle(color: cream, fontWeight: FontWeight.bold),
-                          ),
+                    CircleAvatar(
+                      radius: 28,
+                      backgroundColor: green,
+                      child: Text(
+                        widget.state.userName.isEmpty
+                            ? 'P'
+                            : widget.state.userName[0].toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 20,
                         ),
-                        Icon(Icons.chevron_right, color: gold, size: 18),
-                      ],
+                      ),
                     ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Cek prediksi antrean berbasis lokasi GPS & kurasi menu Gemini AI.',
-                      style: TextStyle(color: muted, fontSize: 11, height: 1.4),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.state.userName.isEmpty
+                                ? 'Pecinta Kuliner'
+                                : widget.state.userName,
+                            style: const TextStyle(
+                              color: cream,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            widget.state.phone,
+                            style: const TextStyle(
+                              color: muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          AnimatedPressWrapper(
+                            pressedScale: 0.95,
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: () => _showVipPaymentDialog(context),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: _viewModel.isVip
+                                    ? green.withValues(alpha: 0.2)
+                                    : gold.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: (_viewModel.isVip ? green : gold)
+                                      .withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 200),
+                                  child: Text(
+                                    _viewModel.isVip
+                                        ? '★ VIP Member (Aktif)'
+                                        : '☆ Upgrade ke VIP Member (Rp 10.000)',
+                                    key: ValueKey<bool>(_viewModel.isVip),
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: _viewModel.isVip ? green : gold,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -266,67 +257,119 @@ class _ProfileViewState extends State<ProfileView> {
 
             const SizedBox(height: 12),
 
+            // AI SMART QUEUE ESTIMATOR -> AiInsightView (MVVM)
+            EntranceMotion(
+              index: 2,
+              child: AnimatedPressWrapper(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AiInsightView(appState: widget.state),
+                  ),
+                ),
+                child: const AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.auto_awesome, color: gold),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'AI Smart Queue & Menu Insight',
+                              style: TextStyle(
+                                  color: cream, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          Icon(Icons.chevron_right, color: gold, size: 18),
+                        ],
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        'Cek prediksi antrean berbasis lokasi GPS & kurasi menu Gemini AI.',
+                        style:
+                            TextStyle(color: muted, fontSize: 11, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
             // MENU INTERAKTIF
-            AppCard(
-              child: Column(
-                children: [
-                  _row(
-                    Icons.notifications_none,
-                    'Notifikasi Gerai (${widget.state.unreadNotificationCount} baru)',
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => NotificationsView(state: widget.state),
+            EntranceMotion(
+              index: 3,
+              child: AppCard(
+                child: Column(
+                  children: [
+                    _row(
+                      Icons.notifications_none,
+                      'Notifikasi Gerai (${widget.state.unreadNotificationCount} baru)',
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              NotificationsView(state: widget.state),
+                        ),
                       ),
                     ),
-                  ),
-                  _row(
-                    Icons.history,
-                    'Riwayat Transaksi',
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => OrdersView(state: widget.state),
+                    _row(
+                      Icons.history,
+                      'Riwayat Transaksi',
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => OrdersView(state: widget.state),
+                        ),
                       ),
                     ),
-                  ),
-                  _row(
-                    Icons.local_offer_outlined,
-                    'Kupon Promo',
-                    () => _showInfoDialog(
-                      context,
-                      'Kupon Promo Heritage 1935',
-                      'Kode: PUTHUHEMAT10\n\nDiskon Spesial VIP Member\nPotongan Rp 10.000 dengan minimal transaksi Rp 50.000.',
+                    _row(
+                      Icons.local_offer_outlined,
+                      'Kupon Promo',
+                      () => _showInfoDialog(
+                        context,
+                        'Kupon Promo Heritage 1935',
+                        'Kode: PUTHUHEMAT10\n\nDiskon Spesial VIP Member\nPotongan Rp 10.000 dengan minimal transaksi Rp 50.000.',
+                      ),
                     ),
-                  ),
-                  _row(
-                    Icons.shield_outlined,
-                    'Ketentuan & Privasi',
-                    () => _showInfoDialog(
-                      context,
+                    _row(
+                      Icons.shield_outlined,
                       'Ketentuan & Privasi',
-                      'Puthu Lanang Malang menjaga kerahasiaan data nomor WhatsApp dan transaksi Anda demi kenyamanan layanan pemesanan smart takeaway.',
+                      () => _showInfoDialog(
+                        context,
+                        'Ketentuan & Privasi',
+                        'Puthu Lanang Malang menjaga kerahasiaan data nomor WhatsApp dan transaksi Anda demi kenyamanan layanan pemesanan smart takeaway.',
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
 
             const SizedBox(height: 18),
 
             // TOMBOL KELUAR
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => widget.state.logout(),
-                icon: const Icon(
-                  Icons.logout,
-                  color: Colors.redAccent,
-                ),
-                label: const Text(
-                  'Keluar dari Akun',
-                  style: TextStyle(
-                    color: Colors.redAccent,
+            EntranceMotion(
+              index: 4,
+              child: SizedBox(
+                width: double.infinity,
+                child: AnimatedPressWrapper(
+                  child: OutlinedButton.icon(
+                    onPressed: () => widget.state.logout(),
+                    icon: const Icon(
+                      Icons.logout,
+                      color: Colors.redAccent,
+                    ),
+                    label: const Text(
+                      'Keluar dari Akun',
+                      style: TextStyle(
+                        color: Colors.redAccent,
+                      ),
+                    ),
                   ),
                 ),
               ),

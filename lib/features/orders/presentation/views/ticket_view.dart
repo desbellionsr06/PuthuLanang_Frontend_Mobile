@@ -4,6 +4,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
+import '../../../../widgets/animated_press_wrapper.dart';
+import '../../../../widgets/entrance_motion.dart';
 import '../../../checkout/presentation/views/takeaway_view.dart';
 import '../viewmodels/orders_view_model.dart';
 import 'orders_view.dart';
@@ -121,88 +123,113 @@ class _TicketViewState extends State<TicketView> {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) {
         final t = state.ticket;
 
-        if (t == null) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: brown2,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: border),
-                    ),
-                    child: const Icon(
-                      Icons.receipt_long_outlined,
-                      color: gold,
-                      size: 36,
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          child: t == null
+              ? Center(
+                  key: const ValueKey('ticket-empty'),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(24, 24, 24, 100 + bottomInset),
+                    child: EntranceMotion(
+                      index: 0,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              color: brown2,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: border),
+                            ),
+                            child: const Icon(
+                              Icons.receipt_long_outlined,
+                              color: gold,
+                              size: 36,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          const Text(
+                            'Belum Ada Pesanan Aktif',
+                            style: TextStyle(
+                              color: cream,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Yuk, pesan menu Puthu Lanang favoritmu sekarang dan ambil tanpa mengantre!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: muted,
+                              fontSize: 12,
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          AnimatedPressWrapper(
+                            child: ElevatedButton.icon(
+                              onPressed: () => state.setTab(1),
+                              icon: const Icon(Icons.restaurant_menu),
+                              label: const Text('Buka Menu Jajanan'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: green,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Belum Ada Pesanan Aktif',
-                    style: TextStyle(
-                      color: cream,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Yuk, pesan menu Puthu Lanang favoritmu sekarang dan ambil tanpa mengantre!',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: muted,
-                      fontSize: 12,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  ElevatedButton.icon(
-                    onPressed: () => state.setTab(1),
-                    icon: const Icon(Icons.restaurant_menu),
-                    label: const Text('Buka Menu Jajanan'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: green,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }
+                )
+              : _buildTicketContent(context, t, bottomInset),
+        );
+      },
+    );
+  }
 
-        final orderId = (t['order_id'] ?? t['id'] ?? 'PL-0000').toString();
-        final antrean = t['antrean']?.toString() ?? '79';
-        final tokenCode = (t['qr_code_token'] ?? orderId).toString();
-        final payStatus = (t['payment_status'] ?? '').toString().toLowerCase();
-        final payMethod = (t['payment_method'] ?? 'cash').toString().toLowerCase();
-        final isPaid = payStatus == 'settlement' || payStatus == 'paid' || payStatus == 'success';
-        final isPendingCash = payMethod == 'cash';
+  Widget _buildTicketContent(
+      BuildContext context, Map<String, dynamic> t, double bottomInset) {
+    final orderId = (t['order_id'] ?? t['id'] ?? 'PL-0000').toString();
+    final antrean = t['antrean']?.toString() ?? '79';
+    final tokenCode = (t['qr_code_token'] ?? orderId).toString();
+    final payStatus = (t['payment_status'] ?? '').toString().toLowerCase();
+    final payMethod = (t['payment_method'] ?? 'cash').toString().toLowerCase();
+    final isPaid =
+        payStatus == 'settlement' || payStatus == 'paid' || payStatus == 'success';
+    final isPendingCash = payMethod == 'cash';
 
-        final rawStatus = (t['status'] ?? 'Diproses').toString().toLowerCase();
-        final isProcessing = rawStatus == 'diproses' || rawStatus == 'processing' || rawStatus == 'sedang dikukus';
-        final estMinutes = t['estimated_minutes'] ?? 15;
-        final estReadyAt = t['estimated_ready_at']?.toString();
+    final rawStatus = (t['status'] ?? 'Diproses').toString().toLowerCase();
+    final isProcessing = rawStatus == 'diproses' ||
+        rawStatus == 'processing' ||
+        rawStatus == 'sedang dikukus';
+    final estMinutes = t['estimated_minutes'] ?? 15;
+    final estReadyAt = t['estimated_ready_at']?.toString();
 
-        final totalInt = int.tryParse('${t['total'] ?? t['total_harga'] ?? 20000}') ?? 20000;
-        final summaryItems = (t['summary_items'] ?? '1x Puthu / Paket Pilihan').toString();
-        final notes = (t['notes'] ?? '').toString();
+    final totalInt =
+        int.tryParse('${t['total'] ?? t['total_harga'] ?? 20000}') ?? 20000;
+    final summaryItems =
+        (t['summary_items'] ?? '1x Puthu / Paket Pilihan').toString();
+    final notes = (t['notes'] ?? '').toString();
 
-        return ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          children: [
+    return ListView(
+      key: ValueKey('ticket-$orderId'),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 116 + bottomInset),
+      children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -356,7 +383,9 @@ class _TicketViewState extends State<TicketView> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          InkWell(
+                          AnimatedPressWrapper(
+                            pressedScale: 0.93,
+                            borderRadius: BorderRadius.circular(6),
                             onTap: () {
                               Clipboard.setData(ClipboardData(text: orderId));
                               ScaffoldMessenger.of(context).showSnackBar(
@@ -367,7 +396,6 @@ class _TicketViewState extends State<TicketView> {
                                 ),
                               );
                             },
-                            borderRadius: BorderRadius.circular(6),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
@@ -578,22 +606,24 @@ class _TicketViewState extends State<TicketView> {
             SizedBox(
               width: double.infinity,
               height: 48,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  state.reorderFromMap(t);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => TakeawayView(state: state),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.replay_rounded, size: 18),
-                label: const Text('Pesan Lagi', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              child: AnimatedPressWrapper(
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    state.reorderFromMap(t);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => TakeawayView(state: state),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.replay_rounded, size: 18),
+                  label: const Text('Pesan Lagi', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF2E7D32),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                  ),
                 ),
               ),
             ),
@@ -603,42 +633,46 @@ class _TicketViewState extends State<TicketView> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => OrdersView(state: state)),
-                      );
-                    },
-                    icon: const Icon(Icons.receipt_long, size: 16),
-                    label: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('Lihat Pesanan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: gold,
-                      side: const BorderSide(color: gold),
-                      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  child: AnimatedPressWrapper(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => OrdersView(state: state)),
+                        );
+                      },
+                      icon: const Icon(Icons.receipt_long, size: 16),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('Lihat Pesanan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: gold,
+                        side: const BorderSide(color: gold),
+                        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      state.setTab(0);
-                    },
-                    icon: const Icon(Icons.home, size: 16),
-                    label: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('Ke Beranda', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: cream,
-                      side: const BorderSide(color: border),
-                      padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  child: AnimatedPressWrapper(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        state.setTab(0);
+                      },
+                      icon: const Icon(Icons.home, size: 16),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('Ke Beranda', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: cream,
+                        side: const BorderSide(color: border),
+                        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      ),
                     ),
                   ),
                 ),
@@ -650,34 +684,43 @@ class _TicketViewState extends State<TicketView> {
             SizedBox(
               width: double.infinity,
               height: 46,
-              child: OutlinedButton.icon(
-                onPressed: _viewModel.isCompleting ? null : _confirmComplete,
-                icon: _viewModel.isCompleting
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: green),
-                      )
-                    : const Icon(Icons.check_circle_outline, size: 18),
-                label: Text(
-                  _viewModel.isCompleting ? 'Memproses...' : 'Tandai Pesanan Selesai Diterima',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                ),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: green,
-                  side: const BorderSide(color: green),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              child: AnimatedPressWrapper(
+                enabled: !_viewModel.isCompleting,
+                child: OutlinedButton.icon(
+                  onPressed: _viewModel.isCompleting ? null : _confirmComplete,
+                  icon: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: _viewModel.isCompleting
+                        ? const SizedBox(
+                            key: ValueKey('completing-spinner'),
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: green),
+                          )
+                        : const Icon(
+                            Icons.check_circle_outline,
+                            key: ValueKey('completing-icon'),
+                            size: 18,
+                          ),
+                  ),
+                  label: Text(
+                    _viewModel.isCompleting ? 'Memproses...' : 'Tandai Pesanan Selesai Diterima',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: green,
+                    side: const BorderSide(color: green),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                  ),
                 ),
               ),
             ),
 
             const SizedBox(height: 16),
             _buildAiFreshnessCard(t),
-            const SizedBox(height: 40),
+            const SizedBox(height: 16),
           ],
         );
-      },
-    );
   }
 
   Widget _buildAiFreshnessCard(Map<String, dynamic> t) {

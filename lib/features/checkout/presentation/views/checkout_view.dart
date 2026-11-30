@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
+import '../../../../widgets/animated_press_wrapper.dart';
 import '../../domain/entities/checkout_entity.dart';
 import '../viewmodels/checkout_view_model.dart';
 
@@ -336,12 +337,16 @@ class _CheckoutViewState extends State<CheckoutView> {
                     return Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: GestureDetector(
+                        child: AnimatedPressWrapper(
+                          pressedScale: 0.96,
+                          borderRadius: BorderRadius.circular(8),
                           onTap: () => _viewModel.setDate(
                             title: opt['title']!,
                             isoDate: opt['iso']!,
                           ),
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutCubic,
                             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
@@ -399,9 +404,13 @@ class _CheckoutViewState extends State<CheckoutView> {
                   mainAxisSpacing: 10,
                   children: CheckoutEntity.pickupTimeSlots.map((slot) {
                     final isSelected = _viewModel.selectedTimeSlot == slot;
-                    return GestureDetector(
+                    return AnimatedPressWrapper(
+                      pressedScale: 0.96,
+                      borderRadius: BorderRadius.circular(8),
                       onTap: () => _viewModel.setTimeSlot(slot),
-                      child: Container(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isSelected ? green : brown2,
@@ -591,31 +600,39 @@ class _CheckoutViewState extends State<CheckoutView> {
                 SizedBox(
                   width: double.infinity,
                   height: 50,
-                  child: ElevatedButton(
-                    onPressed: (_viewModel.isProcessing || !widget.appState.isOperatingHours)
-                        ? null
-                        : _handleProcessCheckout,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: green,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: Colors.grey.shade800,
-                      disabledForegroundColor: Colors.white54,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                  child: AnimatedPressWrapper(
+                    enabled: !(_viewModel.isProcessing || !widget.appState.isOperatingHours),
+                    child: ElevatedButton(
+                      onPressed: (_viewModel.isProcessing || !widget.appState.isOperatingHours)
+                          ? null
+                          : _handleProcessCheckout,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: green,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: Colors.grey.shade800,
+                        disabledForegroundColor: Colors.white54,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                      ),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        child: _viewModel.isProcessing
+                            ? const SizedBox(
+                                key: ValueKey('checkout-loading'),
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              )
+                            : Text(
+                                !widget.appState.isOperatingHours
+                                    ? 'Tutup (Buka 17:30 – 21:30 WIB)'
+                                    : (_viewModel.paymentMethod == PaymentMethodType.cash
+                                        ? 'Buat Pesanan (Bayar di Kasir)'
+                                        : 'Lanjut ke Pembayaran Midtrans'),
+                                key: ValueKey<String>('${widget.appState.isOperatingHours}-${_viewModel.paymentMethod}'),
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                              ),
+                      ),
                     ),
-                    child: _viewModel.isProcessing
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                          )
-                        : Text(
-                            !widget.appState.isOperatingHours
-                                ? 'Tutup (Buka 17:30 – 21:30 WIB)'
-                                : (_viewModel.paymentMethod == PaymentMethodType.cash
-                                    ? 'Buat Pesanan (Bayar di Kasir)'
-                                    : 'Lanjut ke Pembayaran Midtrans'),
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                          ),
                   ),
                 ),
 
@@ -636,9 +653,13 @@ class _CheckoutViewState extends State<CheckoutView> {
   }) {
     final isSelected = selectedMethod == type;
 
-    return GestureDetector(
+    return AnimatedPressWrapper(
+      pressedScale: 0.98,
+      borderRadius: BorderRadius.circular(10),
       onTap: onSelect,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isSelected ? gold.withValues(alpha: 0.12) : brown2,

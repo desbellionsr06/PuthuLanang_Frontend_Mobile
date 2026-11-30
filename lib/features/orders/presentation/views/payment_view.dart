@@ -3,6 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
+import '../../../../widgets/animated_press_wrapper.dart';
+import '../../../../widgets/entrance_motion.dart';
 import '../viewmodels/orders_view_model.dart';
 import 'ticket_view.dart';
 
@@ -201,66 +203,69 @@ class _PaymentViewState extends State<PaymentView> {
                     ),
                     const SizedBox(height: 16),
 
-                    Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: cardDark,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: goldAmber.withValues(alpha: 0.4), width: 1.2),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'TOTAL TAGIHAN PEMBAYARAN',
-                                style: TextStyle(color: goldAmber, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: goldAmber.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: goldAmber.withValues(alpha: 0.5)),
+                    EntranceMotion(
+                      index: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: cardDark,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: goldAmber.withValues(alpha: 0.4), width: 1.2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  'TOTAL TAGIHAN PEMBAYARAN',
+                                  style: TextStyle(color: goldAmber, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8),
                                 ),
-                                child: const Text(
-                                  'Menunggu Bayar',
-                                  style: TextStyle(color: goldAmber, fontSize: 10, fontWeight: FontWeight.bold),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: goldAmber.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: goldAmber.withValues(alpha: 0.5)),
+                                  ),
+                                  child: const Text(
+                                    'Menunggu Bayar',
+                                    style: TextStyle(color: goldAmber, fontSize: 10, fontWeight: FontWeight.bold),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            rupiah(widget.totalPrice),
-                            style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900),
-                          ),
-                          const SizedBox(height: 12),
-                          const Divider(color: border),
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                '${widget.cartItems.length} Macam Jajanan',
-                                style: const TextStyle(color: muted, fontSize: 12),
-                              ),
-                              Text(
-                                'Ambil: ${widget.pickupTime}',
-                                style: const TextStyle(color: cream, fontSize: 12, fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              rupiah(widget.totalPrice),
+                              style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900),
+                            ),
+                            const SizedBox(height: 12),
+                            const Divider(color: border),
+                            const SizedBox(height: 8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '${widget.cartItems.length} Macam Jajanan',
+                                  style: const TextStyle(color: muted, fontSize: 12),
+                                ),
+                                Text(
+                                  'Ambil: ${widget.pickupTime}',
+                                  style: const TextStyle(color: cream, fontSize: 12, fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
 
@@ -274,9 +279,14 @@ class _PaymentViewState extends State<PaymentView> {
 
                     ...paymentMethods.map((method) {
                       final isSelected = selectedMethod == method['id'];
-                      return GestureDetector(
+                      return AnimatedPressWrapper(
+                        pressedScale: 0.98,
+                        enabled: !isProcessing,
+                        borderRadius: BorderRadius.circular(14),
                         onTap: isProcessing ? null : () => setState(() => selectedMethod = method['id'] as String),
-                        child: Container(
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
@@ -339,18 +349,25 @@ class _PaymentViewState extends State<PaymentView> {
                       SizedBox(
                         width: double.infinity,
                         height: 52,
-                        child: ElevatedButton(
-                          onPressed: isProcessing ? null : _processPayment,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: greenPandan,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                          child: Text(
-                            isProcessing
-                                ? 'Menghubungkan Midtrans Snap...'
-                                : 'Bayar Sekarang (${rupiah(widget.totalPrice)})',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        child: AnimatedPressWrapper(
+                          enabled: !isProcessing,
+                          child: ElevatedButton(
+                            onPressed: isProcessing ? null : _processPayment,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: greenPandan,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 180),
+                              child: Text(
+                                isProcessing
+                                    ? 'Menghubungkan Midtrans Snap...'
+                                    : 'Bayar Sekarang (${rupiah(widget.totalPrice)})',
+                                key: ValueKey<bool>(isProcessing),
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -358,19 +375,21 @@ class _PaymentViewState extends State<PaymentView> {
                       SizedBox(
                         width: double.infinity,
                         height: 50,
-                        child: ElevatedButton.icon(
-                          onPressed: () async {
-                            final uri = Uri.parse(snapRedirectUrl);
-                            if (await canLaunchUrl(uri)) {
-                              await launchUrl(uri, mode: LaunchMode.externalApplication);
-                            }
-                          },
-                          icon: const Icon(Icons.open_in_browser, size: 20),
-                          label: const Text('Buka Kembali Jendela Midtrans', style: TextStyle(fontWeight: FontWeight.bold)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: goldAmber,
-                            foregroundColor: Colors.black,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        child: AnimatedPressWrapper(
+                          child: ElevatedButton.icon(
+                            onPressed: () async {
+                              final uri = Uri.parse(snapRedirectUrl);
+                              if (await canLaunchUrl(uri)) {
+                                await launchUrl(uri, mode: LaunchMode.externalApplication);
+                              }
+                            },
+                            icon: const Icon(Icons.open_in_browser, size: 20),
+                            label: const Text('Buka Kembali Jendela Midtrans', style: TextStyle(fontWeight: FontWeight.bold)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: goldAmber,
+                              foregroundColor: Colors.black,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
                           ),
                         ),
                       ),
@@ -378,14 +397,16 @@ class _PaymentViewState extends State<PaymentView> {
                       SizedBox(
                         width: double.infinity,
                         height: 50,
-                        child: ElevatedButton.icon(
-                          onPressed: _openReceipt,
-                          icon: const Icon(Icons.receipt_long, size: 20),
-                          label: const Text('Buka Struk / E-Tiket Pengambilan', style: TextStyle(fontWeight: FontWeight.bold)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: greenPandan,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        child: AnimatedPressWrapper(
+                          child: ElevatedButton.icon(
+                            onPressed: _openReceipt,
+                            icon: const Icon(Icons.receipt_long, size: 20),
+                            label: const Text('Buka Struk / E-Tiket Pengambilan', style: TextStyle(fontWeight: FontWeight.bold)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: greenPandan,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
                           ),
                         ),
                       ),
