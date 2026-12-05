@@ -9,6 +9,8 @@ class OrderEntity {
   final String notes;
   final String paymentMethod;
   final String paymentStatus;
+  final int? antrean;
+  final String? qrCodeToken;
   final int? estimatedMinutes;
   final String? estimatedReadyAt;
   final String? createdAt;
@@ -23,9 +25,19 @@ class OrderEntity {
     this.notes = '',
     this.paymentMethod = 'cash',
     this.paymentStatus = 'pending',
+    this.antrean,
+    this.qrCodeToken,
     this.estimatedMinutes,
     this.estimatedReadyAt,
     this.createdAt,
   });
-}
 
+  bool get isCompleted => status.trim().toLowerCase() == 'selesai';
+
+  bool get isCancelled {
+    final s = status.trim().toLowerCase();
+    return s == 'dibatalkan' || s == 'cancelled';
+  }
+
+  bool get isActive => !isCompleted && !isCancelled;
+}
