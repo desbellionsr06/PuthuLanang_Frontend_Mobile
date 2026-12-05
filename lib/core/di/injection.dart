@@ -16,6 +16,7 @@ import '../../features/auth/domain/usecases/logout_user.dart';
 import '../../features/auth/domain/usecases/reset_password.dart';
 import '../../features/auth/domain/usecases/restore_auth_session.dart';
 import '../../features/auth/domain/usecases/send_auth_otp.dart';
+import '../../features/auth/domain/usecases/sync_user_session.dart';
 import '../../features/auth/domain/usecases/verify_auth_otp.dart';
 import '../../features/auth/presentation/viewmodels/auth_view_model.dart';
 
@@ -126,6 +127,11 @@ void setupLocator() {
   if (!getIt.isRegistered<RestoreAuthSession>()) {
     getIt.registerLazySingleton(
       () => RestoreAuthSession(getIt<AuthRepository>()),
+    );
+  }
+  if (!getIt.isRegistered<SyncUserSession>()) {
+    getIt.registerLazySingleton(
+      () => SyncUserSession(getIt<AuthRepository>()),
     );
   }
   if (!getIt.isRegistered<LogoutUser>()) {
