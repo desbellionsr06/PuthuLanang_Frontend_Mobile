@@ -26,6 +26,7 @@ class OrdersView extends StatefulWidget {
 class _OrdersViewState extends State<OrdersView> {
   late final OrdersViewModel _viewModel;
   late final bool _ownsViewModel;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -39,6 +40,7 @@ class _OrdersViewState extends State<OrdersView> {
 
   @override
   void dispose() {
+    _searchController.dispose();
     if (_ownsViewModel) {
       _viewModel.dispose();
     }
@@ -140,16 +142,101 @@ class _OrdersViewState extends State<OrdersView> {
   }
 
   Widget _buildList() {
-    final orders = widget.state.orderHistory;
+    final allOrders = widget.state.orderHistory;
+    final orders = _viewModel.filterOrders(allOrders);
+    final activeCount = _viewModel.countActive(allOrders);
+    final completedCount = _viewModel.countCompleted(allOrders);
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: [
+        // Ringkasan Statistik Riwayat Pesanan
+        Row(
+          children: [
+            _buildSummaryPill('Aktif', '$activeCount', gold),
+            const SizedBox(width: 8),
+            _buildSummaryPill('Selesai', '$completedCount', green),
+            const SizedBox(width: 8),
+            _buildSummaryPill('Total', '${allOrders.length}', cream),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // Kolom Pencarian Pesanan
+        TextField(
+          controller: _searchController,
+          onChanged: _viewModel.setSearchQuery,
+          style: const TextStyle(color: cream, fontSize: 12),
+          decoration: InputDecoration(
+            hintText: 'Cari ID pesanan (ORD-...), menu, atau status...',
+            hintStyle: const TextStyle(color: muted, fontSize: 12),
+            prefixIcon: const Icon(Icons.search_rounded, color: muted, size: 18),
+            suffixIcon: _viewModel.searchQuery.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.close_rounded, color: muted, size: 16),
+                    onPressed: () {
+                      _searchController.clear();
+                      _viewModel.setSearchQuery('');
+                    },
+                  )
+                : null,
+            filled: true,
+            fillColor: brown2,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: gold),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Filter Status Pesanan
+        SizedBox(
+          height: 34,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: OrderStatusFilter.values.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, idx) {
+              final f = OrderStatusFilter.values[idx];
+              final selected = _viewModel.statusFilter == f;
+              return ChoiceChip(
+                label: Text(f.label),
+                selected: selected,
+                selectedColor: green,
+                backgroundColor: brown2,
+                side: BorderSide(color: selected ? green : border),
+                labelStyle: TextStyle(
+                  color: selected ? Colors.white : muted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+                onSelected: (_) => _viewModel.setStatusFilter(f),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+
         if (_viewModel.errorMessage != null)
           _buildNotice(_viewModel.errorMessage!),
         if (orders.isEmpty)
-          _buildEmpty()
+          _buildEmpty(
+            isFiltered: allOrders.isNotEmpty &&
+                (_viewModel.statusFilter != OrderStatusFilter.semua ||
+                    _viewModel.searchQuery.trim().isNotEmpty),
+          )
         else
           for (var i = 0; i < orders.length; i++) ...[
             EntranceMotion(
@@ -159,6 +246,33 @@ class _OrdersViewState extends State<OrdersView> {
             const SizedBox(height: 12),
           ],
       ],
+    );
+  }
+
+  Widget _buildSummaryPill(String label, String value, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        decoration: BoxDecoration(
+          color: brown2,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: border),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: TextStyle(
+                color: color,
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(label, style: const TextStyle(color: muted, fontSize: 10)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -184,24 +298,47 @@ class _OrdersViewState extends State<OrdersView> {
     );
   }
 
-  Widget _buildEmpty() {
-    return const Padding(
-      padding: EdgeInsets.only(top: 80),
+  Widget _buildEmpty({bool isFiltered = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 64),
       child: Column(
         children: [
-          Icon(Icons.history, color: muted, size: 48),
-          SizedBox(height: 12),
+          Icon(
+            isFiltered ? Icons.filter_alt_off_rounded : Icons.history,
+            color: muted,
+            size: 48,
+          ),
+          const SizedBox(height: 12),
           Text(
-            'Belum ada transaksi tersimpan.',
-            style: TextStyle(
+            isFiltered
+                ? 'Tidak ada pesanan sesuai filter/pencarian.'
+                : 'Belum ada transaksi tersimpan.',
+            style: const TextStyle(
                 color: cream, fontWeight: FontWeight.bold, fontSize: 14),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
-            'Pesanan jajanan tradisional Puthu Lanang yang telah dibuat akan muncul di sini.',
+            isFiltered
+                ? 'Ubah kata kunci pencarian atau reset filter untuk melihat seluruh riwayat pesanan.'
+                : 'Pesanan jajanan tradisional Puthu Lanang yang telah dibuat akan muncul di sini.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: muted, fontSize: 12, height: 1.4),
+            style: const TextStyle(color: muted, fontSize: 12, height: 1.4),
           ),
+          if (isFiltered) ...[
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: () {
+                _searchController.clear();
+                _viewModel.clearFilters();
+              },
+              style: OutlinedButton.styleFrom(
+                foregroundColor: gold,
+                side: const BorderSide(color: gold),
+              ),
+              icon: const Icon(Icons.refresh_rounded, size: 16),
+              label: const Text('Reset Filter', style: TextStyle(fontSize: 12)),
+            ),
+          ],
         ],
       ),
     );
@@ -221,6 +358,11 @@ class _OrdersViewState extends State<OrdersView> {
         rawStatus == 'sedang dikukus';
     final estMinutes = order['estimated_minutes'];
     final estReadyAt = order['estimated_ready_at']?.toString();
+    final antrean = order['antrean'];
+    final paymentMethod =
+        (order['payment_method'] ?? 'cash').toString().toUpperCase();
+    final paymentStatus = (order['payment_status'] ?? 'pending').toString();
+    final orderId = '${order['order_id'] ?? order['id'] ?? ''}';
 
     return AppCard(
       child: Column(
@@ -230,7 +372,7 @@ class _OrdersViewState extends State<OrdersView> {
             children: [
               Expanded(
                 child: Text(
-                  '${order['id']}',
+                  antrean != null ? '$orderId • Antrean #$antrean' : orderId,
                   style: const TextStyle(
                       color: gold, fontWeight: FontWeight.w900, fontSize: 13),
                 ),
@@ -288,6 +430,11 @@ class _OrdersViewState extends State<OrdersView> {
             'Ambil: ${_formatPickupDate(order['pickup_date'])} • ${order['pickup_time']}',
             style: const TextStyle(color: muted, fontSize: 11),
           ),
+          const SizedBox(height: 4),
+          Text(
+            'Pembayaran: $paymentMethod ($paymentStatus)',
+            style: const TextStyle(color: muted, fontSize: 10.5),
+          ),
           if (notes.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text('Catatan: $notes',
@@ -309,31 +456,69 @@ class _OrdersViewState extends State<OrdersView> {
             ],
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: AnimatedPressWrapper(
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  widget.state.reorderFromMap(order);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => TakeawayView(state: widget.state),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.replay_rounded, size: 16),
-                label: const Text('Pesan Lagi',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: green,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _viewModel.isLoadingInvoice || orderId.isEmpty
+                      ? null
+                      : () async {
+                          final ok = await _viewModel.openOrderTicket(
+                              widget.state, orderId);
+                          if (!mounted) return;
+                          if (ok) {
+                            Navigator.pop(context);
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content:
+                                    Text('Detail E-Tiket tidak ditemukan.'),
+                                backgroundColor: Colors.redAccent,
+                              ),
+                            );
+                          }
+                        },
+                  icon: const Icon(Icons.qr_code_2_rounded, size: 16),
+                  label: const Text('E-Tiket',
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: gold,
+                    side: BorderSide(color: gold.withValues(alpha: 0.6)),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: AnimatedPressWrapper(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      widget.state.reorderFromMap(order);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => TakeawayView(state: widget.state),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.replay_rounded, size: 16),
+                    label: const Text('Pesan Lagi',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 12)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: green,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
