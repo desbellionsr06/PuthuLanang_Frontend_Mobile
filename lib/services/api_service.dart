@@ -14,11 +14,15 @@ class SessionExpiredException implements Exception {
 }
 
 class ApiService {
-  // Mode Server: Gunakan true untuk Production (Railway), false untuk Development (Localhost port 5000)
+  // Mode Server: Gunakan true untuk Production (Railway), false untuk Development (Localhost port 5000).
+  // Dapat di-override aman saat build/run via `--dart-define=API_BASE_URL=http://10.0.2.2:5000/api`
+  // tanpa mengubah kode sumber atau menyimpan API key di sisi klien.
   static const bool useProduction = true;
+  static const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
+  static const Duration _defaultTimeout = Duration(seconds: 15);
 
-  // Android Emulator: 10.0.2.2 = host machine (Mac).
-  // Web / macOS desktop: localhost bisa digunakan langsung.
+  // Android Emulator: 10.0.2.2 = host machine.
+  // Web / Desktop: localhost bisa digunakan langsung.
   static String get _host {
     if (!kIsWeb && Platform.isAndroid) {
       return '10.0.2.2';
@@ -26,10 +30,15 @@ class ApiService {
     return 'localhost';
   }
 
-  // Backend URL (Production Railway atau Localhost:5000)
-  static String get baseUrl => useProduction
-      ? 'https://puthulanangbackend-production.up.railway.app/api'
-      : 'http://$_host:5000/api';
+  // Backend URL (dart-define override, Production Railway, atau Localhost:5000)
+  static String get baseUrl {
+    if (_envBaseUrl.trim().isNotEmpty) {
+      return _envBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    }
+    return useProduction
+        ? 'https://puthulanangbackend-production.up.railway.app/api'
+        : 'http://$_host:5000/api';
+  }
 
   static Future<List<MenuItem>> getMenu() async {
     final r = await http
@@ -53,9 +62,11 @@ class ApiService {
   /// Simpan jwt_token di SharedPreferences untuk validasi sesi berikutnya.
   static Future<Map<String, dynamic>> login(
       String phone, String password) async {
-    final r = await http.post(Uri.parse('$baseUrl/auth/user-login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'no_whatsapp': phone, 'password': password}));
+    final r = await http
+        .post(Uri.parse('$baseUrl/auth/user-login'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'no_whatsapp': phone, 'password': password}))
+        .timeout(_defaultTimeout);
 
     final body = jsonDecode(r.body) as Map<String, dynamic>;
     if (r.statusCode >= 400) {
@@ -88,10 +99,12 @@ class ApiService {
 
   static Future<Map<String, dynamic>> register(
       String name, String phone, String password) async {
-    final r = await http.post(Uri.parse('$baseUrl/auth/user-register'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(
-            {'nama': name, 'no_whatsapp': phone, 'password': password}));
+    final r = await http
+        .post(Uri.parse('$baseUrl/auth/user-register'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(
+                {'nama': name, 'no_whatsapp': phone, 'password': password}))
+        .timeout(_defaultTimeout);
     final body = jsonDecode(r.body) as Map<String, dynamic>;
     if (r.statusCode >= 400) {
       throw Exception(body['message'] ?? body['error'] ?? 'Registrasi gagal');
@@ -101,14 +114,16 @@ class ApiService {
 
   static Future<Map<String, dynamic>> sendOtp(String phone,
       {String type = 'register'}) async {
-    final r = await http.post(
-      Uri.parse('$baseUrl/auth/send-otp'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'no_whatsapp': phone,
-        'type': type,
-      }),
-    );
+    final r = await http
+        .post(
+          Uri.parse('$baseUrl/auth/send-otp'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'no_whatsapp': phone,
+            'type': type,
+          }),
+        )
+        .timeout(_defaultTimeout);
     final body = jsonDecode(r.body) as Map<String, dynamic>;
     if (r.statusCode >= 400) {
       throw Exception(body['message'] ?? body['error'] ?? 'Gagal mengirim OTP');
@@ -123,17 +138,19 @@ class ApiService {
     String? password,
     required bool isRegister,
   }) async {
-    final r = await http.post(
-      Uri.parse('$baseUrl/auth/verify-otp'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'no_whatsapp': phone,
-        'otp_code': otpCode,
-        'nama': name ?? '',
-        'password': password ?? '',
-        'is_register': isRegister,
-      }),
-    );
+    final r = await http
+        .post(
+          Uri.parse('$baseUrl/auth/verify-otp'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'no_whatsapp': phone,
+            'otp_code': otpCode,
+            'nama': name ?? '',
+            'password': password ?? '',
+            'is_register': isRegister,
+          }),
+        )
+        .timeout(_defaultTimeout);
     final body = jsonDecode(r.body) as Map<String, dynamic>;
     if (r.statusCode >= 400) {
       throw Exception(body['message'] ?? body['error'] ?? 'Verifikasi OTP gagal');
@@ -146,15 +163,17 @@ class ApiService {
     required String otpCode,
     required String newPassword,
   }) async {
-    final r = await http.post(
-      Uri.parse('$baseUrl/auth/forgot-password'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'no_whatsapp': phone,
-        'otp_code': otpCode,
-        'new_password': newPassword,
-      }),
-    );
+    final r = await http
+        .post(
+          Uri.parse('$baseUrl/auth/forgot-password'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'no_whatsapp': phone,
+            'otp_code': otpCode,
+            'new_password': newPassword,
+          }),
+        )
+        .timeout(_defaultTimeout);
     final body = jsonDecode(r.body) as Map<String, dynamic>;
     if (r.statusCode >= 400) {
       throw Exception(body['message'] ?? body['error'] ?? 'Gagal mengubah password');
@@ -167,13 +186,13 @@ class ApiService {
         'Authorization': 'Bearer $token',
       };
 
-  // Lempar SessionExpiredException bila akun tidak valid lagi (mis. sudah dihapus)
+  // Lempar SessionExpiredException bila akun tidak valid lagi (mis. sudah dihapus / JWT kedaluwarsa)
   static void _throwIfSessionInvalid(http.Response r) {
     if (r.statusCode == 401 || r.statusCode == 403) {
       String message = 'Sesi berakhir. Silakan masuk kembali.';
       try {
         final body = jsonDecode(r.body) as Map<String, dynamic>;
-        message = (body['error'] ?? message).toString();
+        message = (body['message'] ?? body['error'] ?? message).toString();
       } catch (_) {}
       throw SessionExpiredException(message);
     }
@@ -235,17 +254,19 @@ class ApiService {
     String notes = '',
     String paymentMethod = 'cash',
   }) async {
-    final r = await http.post(Uri.parse('$baseUrl/orders'),
-        headers: _authHeaders(token),
-        body: jsonEncode({
-          'user_id': userId,
-          'pickupTime': pickupTime,
-          'pickupDate': pickupDate,
-          'items': items,
-          'total': total,
-          'notes': notes,
-          'payment_method': paymentMethod,
-        }));
+    final r = await http
+        .post(Uri.parse('$baseUrl/orders'),
+            headers: _authHeaders(token),
+            body: jsonEncode({
+              'user_id': userId,
+              'pickupTime': pickupTime,
+              'pickupDate': pickupDate,
+              'items': items,
+              'total': total,
+              'notes': notes,
+              'payment_method': paymentMethod,
+            }))
+        .timeout(_defaultTimeout);
     _throwIfSessionInvalid(r);
     final body = jsonDecode(r.body) as Map<String, dynamic>;
     if (r.statusCode >= 400) {
@@ -255,12 +276,20 @@ class ApiService {
   }
 
   // Ambil detail invoice/struk pesanan berdasarkan ID (mendukung ORD-xxx atau ID numerik)
-  static Future<Map<String, dynamic>> getInvoice(String orderId) async {
-    final cleanId = orderId.trim();
-    final r = await http.get(
-      Uri.parse('$baseUrl/orders/invoice/$cleanId'),
-      headers: {'Content-Type': 'application/json'},
-    );
+  static Future<Map<String, dynamic>> getInvoice(
+    String orderId, {
+    String? token,
+  }) async {
+    final cleanId = Uri.encodeComponent(orderId.trim());
+    final headers = (token != null && token.trim().isNotEmpty)
+        ? _authHeaders(token)
+        : {'Content-Type': 'application/json'};
+    final r = await http
+        .get(
+          Uri.parse('$baseUrl/orders/invoice/$cleanId'),
+          headers: headers,
+        )
+        .timeout(_defaultTimeout);
     if (r.statusCode >= 400) {
       throw Exception('Invoice pesanan tidak ditemukan.');
     }
