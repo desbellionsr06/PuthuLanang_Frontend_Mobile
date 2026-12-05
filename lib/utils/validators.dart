@@ -30,12 +30,22 @@ class Validators {
     return null;
   }
 
+  /// Menormalkan nomor telepon/WhatsApp: menghapus spasi/tanda baca non-digit
+  /// dan mengubah awalan `62` menjadi `0` agar format konsisten di database.
+  static String normalizePhone(String raw) {
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '').trim();
+    if (digits.startsWith('62') && digits.length >= 11) {
+      return '0${digits.substring(2)}';
+    }
+    return digits;
+  }
+
   /// Nomor telepon/WhatsApp: wajib, hanya angka, 9-15 digit.
   static String? phone(String? value, {String fieldName = 'Nomor WhatsApp'}) {
     final error = required(value, fieldName);
     if (error != null) return error;
 
-    final v = value!.trim();
+    final v = normalizePhone(value!);
     if (!RegExp(r'^\d+$').hasMatch(v)) {
       return '$fieldName hanya boleh berisi angka';
     }
@@ -52,6 +62,20 @@ class Validators {
 
     if (minLength > 0 && value!.trim().length < minLength) {
       return '$fieldName minimal $minLength karakter';
+    }
+    return null;
+  }
+
+  /// Validasi konfirmasi kata sandi agar cocok dengan kata sandi utama.
+  static String? confirmPassword(
+    String? value,
+    String originalPassword, {
+    String fieldName = 'Konfirmasi Password',
+  }) {
+    final error = required(value, fieldName);
+    if (error != null) return error;
+    if (value!.trim() != originalPassword.trim()) {
+      return '$fieldName tidak cocok dengan password';
     }
     return null;
   }
