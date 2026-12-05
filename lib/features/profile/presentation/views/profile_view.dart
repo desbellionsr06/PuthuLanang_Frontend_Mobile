@@ -102,6 +102,89 @@ class _ProfileViewState extends State<ProfileView> {
     );
   }
 
+  Future<void> _handleSyncAccount(BuildContext context) async {
+    final ok = await _viewModel.syncAccountData(widget.state);
+    if (!context.mounted) return;
+    final msg = ok
+        ? (_viewModel.syncMessage ?? 'Data akun berhasil disinkronkan.')
+        : (_viewModel.errorMessage ?? 'Sinkronisasi gagal.');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: ok ? green : Colors.redAccent,
+      ),
+    );
+  }
+
+  void _confirmLogout(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: brown2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Keluar dari Akun?',
+          style: TextStyle(color: cream, fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          'Sesi JWT dan cache riwayat pesanan lokal akan dihapus dari perangkat ini.',
+          style: TextStyle(color: muted, fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal', style: TextStyle(color: muted)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () {
+              Navigator.pop(ctx);
+              widget.state.logout();
+            },
+            child: const Text('Keluar', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  int _countOrdersByStatus(bool Function(String status) matcher) {
+    return widget.state.orderHistory.where((o) {
+      final s = (o['status'] ?? '').toString().trim().toLowerCase();
+      return matcher(s);
+    }).length;
+  }
+
+  Widget _statBox(String label, int value, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+        decoration: BoxDecoration(
+          color: brown,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: border),
+        ),
+        child: Column(
+          children: [
+            Text(
+              '$value',
+              style: TextStyle(
+                color: color,
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: const TextStyle(color: muted, fontSize: 10),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _row(IconData i, String s, VoidCallback onTap) {
     return AnimatedPressWrapper(
       pressedScale: 0.985,
@@ -135,8 +218,19 @@ class _ProfileViewState extends State<ProfileView> {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return ListenableBuilder(
-      listenable: _viewModel,
+      listenable: Listenable.merge([_viewModel, widget.state]),
       builder: (context, _) {
+        final activeOrders = _countOrdersByStatus(
+          (s) => s != 'selesai' && s != 'dibatalkan' && s != 'cancelled',
+        );
+        final completedOrders = _countOrdersByStatus((s) => s == 'selesai');
+        final hasJwt =
+            widget.state.jwtToken != null && widget.state.jwtToken!.isNotEmpty;
+        final lastSync = widget.state.lastSyncedAt;
+        final syncLabel = lastSync != null
+            ? '${lastSync.hour.toString().padLeft(2, '0')}:${lastSync.minute.toString().padLeft(2, '0')} WIB'
+            : 'Cache Lokal';
+
         return ListView(
           padding: EdgeInsets.fromLTRB(16, 16, 16, 116 + bottomInset),
           children: [
@@ -207,6 +301,15 @@ class _ProfileViewState extends State<ProfileView> {
                               fontSize: 12,
                             ),
                           ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'ID #${widget.state.userId ?? '-'} • ${widget.state.userRole.toUpperCase()} • ${hasJwt ? 'JWT Aktif' : 'Sesi Lokal'}',
+                            style: const TextStyle(
+                              color: gold,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                           const SizedBox(height: 6),
                           AnimatedPressWrapper(
                             pressedScale: 0.95,
@@ -248,6 +351,80 @@ class _ProfileViewState extends State<ProfileView> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            // RINGKASAN PESANAN & SINKRONISASI DATABASE
+            EntranceMotion(
+              index: 2,
+              child: AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Aktivitas & Sinkronisasi Akun',
+                          style: TextStyle(
+                            color: cream,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Sinkron: $syncLabel',
+                          style: const TextStyle(color: muted, fontSize: 10),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        _statBox('Aktif', activeOrders, gold),
+                        const SizedBox(width: 8),
+                        _statBox('Selesai', completedOrders, green),
+                        const SizedBox(width: 8),
+                        _statBox('Total', widget.state.orderHistory.length, cream),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _viewModel.isSyncingProfile
+                            ? null
+                            : () => _handleSyncAccount(context),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: gold,
+                          side: BorderSide(color: gold.withValues(alpha: 0.55)),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                        icon: _viewModel.isSyncingProfile
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: gold,
+                                ),
+                              )
+                            : const Icon(Icons.sync_rounded, size: 16),
+                        label: Text(
+                          _viewModel.isSyncingProfile
+                              ? 'Menyinkronkan dari Database...'
+                              : 'Sinkronkan Profil & Order dari Database',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -359,7 +536,7 @@ class _ProfileViewState extends State<ProfileView> {
                 width: double.infinity,
                 child: AnimatedPressWrapper(
                   child: OutlinedButton.icon(
-                    onPressed: () => widget.state.logout(),
+                    onPressed: () => _confirmLogout(context),
                     icon: const Icon(
                       Icons.logout,
                       color: Colors.redAccent,
