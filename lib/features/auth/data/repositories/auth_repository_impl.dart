@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../services/api_service.dart';
+import '../../../../utils/validators.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/repositories/auth_repository.dart';
 
@@ -11,7 +12,8 @@ class AuthRepositoryImpl implements AuthRepository {
     required String phone,
     required String password,
   }) async {
-    final result = await ApiService.login(phone, password);
+    final normalizedPhone = Validators.normalizePhone(phone);
+    final result = await ApiService.login(normalizedPhone, password);
     final data = result['data'] as Map<String, dynamic>? ?? const {};
     final id = int.tryParse('${data['id']}');
     if (id == null) {
@@ -21,8 +23,9 @@ class AuthRepositoryImpl implements AuthRepository {
     return AuthSession(
       userId: id,
       name: data['nama'] as String? ?? 'Pecinta Kuliner',
-      phone: phone,
-      token: data['token'] as String? ?? 'server-token-$phone',
+      phone: data['no_whatsapp']?.toString() ?? normalizedPhone,
+      role: data['role']?.toString() ?? 'customer',
+      token: data['token'] as String? ?? 'server-token-$normalizedPhone',
       jwtToken: data['jwt_token'] as String?,
       loginTimestamp: DateTime.now().millisecondsSinceEpoch,
     );
@@ -33,7 +36,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String phone,
     required String type,
   }) {
-    return ApiService.sendOtp(phone, type: type);
+    return ApiService.sendOtp(Validators.normalizePhone(phone), type: type);
   }
 
   @override
@@ -45,9 +48,9 @@ class AuthRepositoryImpl implements AuthRepository {
     required bool isRegister,
   }) {
     return ApiService.verifyOtp(
-      phone: phone,
-      otpCode: otpCode,
-      name: name,
+      phone: Validators.normalizePhone(phone),
+      otpCode: otpCode.trim(),
+      name: name?.trim(),
       password: password,
       isRegister: isRegister,
     );
@@ -60,15 +63,20 @@ class AuthRepositoryImpl implements AuthRepository {
     required String newPassword,
   }) {
     return ApiService.forgotPassword(
-      phone: phone,
-      otpCode: otpCode,
+      phone: Validators.normalizePhone(phone),
+      otpCode: otpCode.trim(),
       newPassword: newPassword,
     );
   }
 
   @override
-  Future<void> verifySession(String jwtToken) async {
-    await ApiService.verifySession(jwtToken);
+  Future<Map<String, dynamic>> verifySession(String jwtToken) async {
+    final response = await ApiService.verifySession(jwtToken);
+    final userMap = response['user'];
+    if (userMap is Map) {
+      return Map<String, dynamic>.from(userMap);
+    }
+    return const {};
   }
 
   @override
@@ -78,8 +86,9 @@ class AuthRepositoryImpl implements AuthRepository {
     await prefs.setString('token', session.token);
     await prefs.setString('name', session.name);
     await prefs.setString('phone', session.phone);
+    await prefs.setString('role', session.role);
     await prefs.setInt('login_timestamp', session.loginTimestamp);
-    if (session.jwtToken != null) {
+    if (session.jwtToken != null && session.jwtToken!.isNotEmpty) {
       await prefs.setString('jwt_token', session.jwtToken!);
     }
   }
@@ -95,6 +104,7 @@ class AuthRepositoryImpl implements AuthRepository {
       userId: userId,
       name: prefs.getString('name') ?? '',
       phone: prefs.getString('phone') ?? '',
+      role: prefs.getString('role') ?? 'customer',
       token: token,
       jwtToken: prefs.getString('jwt_token'),
       loginTimestamp: prefs.getInt('login_timestamp') ?? 0,
@@ -109,7 +119,7 @@ class AuthRepositoryImpl implements AuthRepository {
     await prefs.remove('jwt_token');
     await prefs.remove('name');
     await prefs.remove('phone');
+    await prefs.remove('role');
     await prefs.remove('login_timestamp');
   }
 }
-

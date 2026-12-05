@@ -26,7 +26,7 @@ abstract class AuthRepository {
     required String newPassword,
   });
 
-  Future<void> verifySession(String jwtToken);
+  Future<Map<String, dynamic>> verifySession(String jwtToken);
 
   Future<void> saveSession(AuthSession session);
 
