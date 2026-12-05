@@ -2,7 +2,8 @@ import '../../../../services/api_service.dart';
 import '../entities/auth_session.dart';
 import '../repositories/auth_repository.dart';
 
-/// Use Case: Memulihkan sesi tersimpan saat aplikasi dibuka kembali (maks. 30 hari + cek JWT).
+/// Use Case: Memulihkan sesi tersimpan saat aplikasi dibuka kembali (maks. 30 hari + cek JWT)
+/// sekaligus menyinkronkan data profil terbaru (nama, no_whatsapp, role) dari database MySQL.
 class RestoreAuthSession {
   final AuthRepository _repository;
 
@@ -21,18 +22,32 @@ class RestoreAuthSession {
       }
     }
 
-    if (session.jwtToken != null && session.jwtToken!.isNotEmpty) {
+    if (session.hasJwtToken) {
       try {
-        await _repository.verifySession(session.jwtToken!);
+        final serverUser = await _repository.verifySession(session.jwtToken!);
+        if (serverUser.isNotEmpty) {
+          final synced = session.copyWith(
+            name: serverUser['nama']?.toString().trim().isNotEmpty == true
+                ? serverUser['nama'].toString().trim()
+                : session.name,
+            phone: serverUser['no_whatsapp']?.toString().trim().isNotEmpty == true
+                ? serverUser['no_whatsapp'].toString().trim()
+                : session.phone,
+            role: serverUser['role']?.toString().trim().isNotEmpty == true
+                ? serverUser['role'].toString().trim()
+                : session.role,
+          );
+          await _repository.saveSession(synced);
+          return synced;
+        }
       } on SessionExpiredException {
         await _repository.clearPersistedSession();
         return null;
       } catch (_) {
-        // Backend tidak terjangkau → tetap izinkan sesi offline
+        // Backend tidak terjangkau -> tetap izinkan sesi offline lokal
       }
     }
 
     return session;
   }
 }
-
