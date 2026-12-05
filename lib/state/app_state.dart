@@ -9,6 +9,7 @@ import '../features/auth/domain/entities/auth_session.dart';
 import '../features/auth/domain/usecases/login_user.dart';
 import '../features/auth/domain/usecases/logout_user.dart';
 import '../features/auth/domain/usecases/restore_auth_session.dart';
+import '../features/auth/domain/usecases/sync_user_session.dart';
 import '../features/checkout/domain/entities/checkout_entity.dart';
 import '../features/checkout/domain/usecases/create_checkout_order.dart';
 import '../features/menu/domain/usecases/get_menu_catalog.dart';
@@ -33,9 +34,15 @@ class AppState extends ChangeNotifier {
 
   String userName = '';
   String phone = '';
+  String userRole = 'customer';
   String? token;
   String? jwtToken;
   int? userId;
+  DateTime? lastSyncedAt;
+
+  /// Token autentikasi efektif: memprioritaskan JWT token resmi sebelum token legacy.
+  String? get effectiveToken =>
+      (jwtToken != null && jwtToken!.trim().isNotEmpty) ? jwtToken : token;
 
   List<MenuItem> menu = const [];
   final List<CartItem> cart = [];
@@ -91,6 +98,8 @@ class AppState extends ChangeNotifier {
     jwtToken = session.jwtToken;
     userName = session.name;
     phone = session.phone;
+    userRole = session.role;
+    lastSyncedAt = DateTime.now();
 
     final prefs = await SharedPreferences.getInstance();
     _loadHistory(prefs);
@@ -102,6 +111,37 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Menyinkronkan data profil terbaru dari MySQL via `POST /api/auth/verify-session`.
+  Future<void> syncProfileFromServer() async {
+    final id = userId;
+    final tk = token;
+    if (id == null || tk == null) {
+      throw StateError('Pengguna belum masuk.');
+    }
+
+    final current = AuthSession(
+      userId: id,
+      name: userName,
+      phone: phone,
+      role: userRole,
+      token: tk,
+      jwtToken: jwtToken,
+      loginTimestamp: DateTime.now().millisecondsSinceEpoch,
+    );
+
+    try {
+      final synced = await getIt<SyncUserSession>().execute(current);
+      userName = synced.name;
+      phone = synced.phone;
+      userRole = synced.role;
+      lastSyncedAt = DateTime.now();
+      notifyListeners();
+    } on SessionExpiredException {
+      await logout();
+      rethrow;
+    }
+  }
+
   Future<void> login(String p, String pass) async {
     final session = await getIt<LoginUser>().execute(
       phone: p,
@@ -111,7 +151,14 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    final previousHistoryKey = userId != null ? _historyKey : null;
     await getIt<LogoutUser>().execute();
+    if (previousHistoryKey != null) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(previousHistoryKey);
+      } catch (_) {}
+    }
 
     _notifTimer?.cancel();
     _notifTimer = null;
@@ -123,6 +170,8 @@ class AppState extends ChangeNotifier {
     jwtToken = null;
     userName = '';
     phone = '';
+    userRole = 'customer';
+    lastSyncedAt = null;
     orderHistory = [];
 
     cart.clear();
@@ -282,7 +331,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> loadOrderHistory() async {
     final id = userId;
-    final tk = token;
+    final tk = effectiveToken;
     if (id == null || tk == null) return;
 
     try {
@@ -290,6 +339,7 @@ class AppState extends ChangeNotifier {
         userId: id,
         token: tk,
       );
+      lastSyncedAt = DateTime.now();
     } on SessionExpiredException {
       await logout();
       rethrow;
@@ -300,7 +350,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> completeOrder() async {
     final id = userId;
-    final tk = token;
+    final tk = effectiveToken;
     final orderId = ticket?['id']?.toString();
     if (id == null || tk == null || orderId == null) {
       throw StateError('Tidak ada pesanan aktif untuk diselesaikan.');
@@ -347,7 +397,7 @@ class AppState extends ChangeNotifier {
     String? promoCode,
   }) async {
     final id = userId;
-    final tk = token;
+    final tk = effectiveToken;
     if (id == null || tk == null) {
       throw StateError('Silakan masuk terlebih dahulu.');
     }
