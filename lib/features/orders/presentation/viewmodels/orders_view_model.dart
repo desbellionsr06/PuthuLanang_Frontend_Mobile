@@ -3,7 +3,18 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../state/app_state.dart';
 import '../../domain/usecases/process_digital_payment.dart';
 
-/// ViewModel (MVVM + ChangeNotifier) untuk fitur Orders, Ticket & Digital Payment.
+/// Filter status pada halaman Riwayat Transaksi.
+enum OrderStatusFilter {
+  semua('Semua'),
+  aktif('Aktif'),
+  selesai('Selesai'),
+  dibatalkan('Dibatalkan');
+
+  final String label;
+  const OrderStatusFilter(this.label);
+}
+
+/// ViewModel (MVVM + ChangeNotifier) untuk fitur Orders, Order History, Ticket & Digital Payment.
 class OrdersViewModel extends ChangeNotifier {
   final ProcessDigitalPayment _processDigitalPayment;
 
@@ -14,16 +25,89 @@ class OrdersViewModel extends ChangeNotifier {
   bool _isLoading = false;
   bool _isCompleting = false;
   bool _isProcessingPayment = false;
+  bool _isLoadingInvoice = false;
   String? _errorMessage;
   String? _snapRedirectUrl;
   String? _createdOrderId;
+  OrderStatusFilter _statusFilter = OrderStatusFilter.semua;
+  String _searchQuery = '';
 
   bool get isLoading => _isLoading;
   bool get isCompleting => _isCompleting;
   bool get isProcessingPayment => _isProcessingPayment;
+  bool get isLoadingInvoice => _isLoadingInvoice;
   String? get errorMessage => _errorMessage;
   String? get snapRedirectUrl => _snapRedirectUrl;
   String? get createdOrderId => _createdOrderId;
+  OrderStatusFilter get statusFilter => _statusFilter;
+  String get searchQuery => _searchQuery;
+
+  void setStatusFilter(OrderStatusFilter filter) {
+    if (_statusFilter == filter) return;
+    _statusFilter = filter;
+    notifyListeners();
+  }
+
+  void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    _statusFilter = OrderStatusFilter.semua;
+    _searchQuery = '';
+    notifyListeners();
+  }
+
+  static bool isOrderCompleted(Map<String, dynamic> order) =>
+      (order['status'] ?? '').toString().trim().toLowerCase() == 'selesai';
+
+  static bool isOrderCancelled(Map<String, dynamic> order) {
+    final s = (order['status'] ?? '').toString().trim().toLowerCase();
+    return s == 'dibatalkan' || s == 'cancelled';
+  }
+
+  static bool isOrderActive(Map<String, dynamic> order) =>
+      !isOrderCompleted(order) && !isOrderCancelled(order);
+
+  int countActive(List<Map<String, dynamic>> orders) =>
+      orders.where(isOrderActive).length;
+
+  int countCompleted(List<Map<String, dynamic>> orders) =>
+      orders.where(isOrderCompleted).length;
+
+  int totalSpent(List<Map<String, dynamic>> orders) => orders.fold(
+        0,
+        (sum, order) =>
+            isOrderCancelled(order)
+                ? sum
+                : sum + (int.tryParse('${order['total'] ?? 0}') ?? 0),
+      );
+
+  /// Menyaring daftar riwayat pesanan berdasarkan filter status dan kata kunci pencarian.
+  List<Map<String, dynamic>> filterOrders(List<Map<String, dynamic>> orders) {
+    final q = _searchQuery.trim().toLowerCase();
+    return orders.where((order) {
+      final matchesStatus = switch (_statusFilter) {
+        OrderStatusFilter.semua => true,
+        OrderStatusFilter.aktif => isOrderActive(order),
+        OrderStatusFilter.selesai => isOrderCompleted(order),
+        OrderStatusFilter.dibatalkan => isOrderCancelled(order),
+      };
+      if (!matchesStatus) return false;
+      if (q.isEmpty) return true;
+
+      final id = '${order['order_id'] ?? order['id'] ?? ''}'.toLowerCase();
+      final summary = '${order['summary_items'] ?? ''}'.toLowerCase();
+      final status = '${order['status'] ?? ''}'.toLowerCase();
+      final payment = '${order['payment_method'] ?? ''}'.toLowerCase();
+      return id.contains(q) ||
+          summary.contains(q) ||
+          status.contains(q) ||
+          payment.contains(q);
+    }).toList();
+  }
 
   String _cleanError(Object e) => e
       .toString()
@@ -43,6 +127,19 @@ class OrdersViewModel extends ChangeNotifier {
           'Tidak dapat terhubung ke server. Menampilkan data yang tersimpan di perangkat.';
     } finally {
       _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Membuka E-Tiket / invoice terbaru dari database untuk pesanan tertentu.
+  Future<bool> openOrderTicket(AppState appState, String orderId) async {
+    _isLoadingInvoice = true;
+    notifyListeners();
+    try {
+      await appState.loadInvoiceTicket(orderId);
+      return appState.ticket != null;
+    } finally {
+      _isLoadingInvoice = false;
       notifyListeners();
     }
   }
@@ -75,7 +172,7 @@ class OrdersViewModel extends ChangeNotifier {
     required String selectedMethod,
   }) async {
     final userId = appState.userId;
-    final token = appState.token;
+    final token = appState.effectiveToken;
     if (userId == null || token == null) {
       return 'Silakan masuk terlebih dahulu.';
     }
@@ -145,4 +242,3 @@ class OrdersViewModel extends ChangeNotifier {
     }
   }
 }
-
