@@ -58,8 +58,16 @@ class AppState extends ChangeNotifier {
 
   bool get loggedIn => token != null;
 
+  // TODO(POST-DEMO): Ubah `defaultValue` kembali ke `false` setelah presentasi demo selesai
+  // agar validasi jam operasional 17:30–21:30 WIB kembali memblokir checkout di luar jam buka.
+  static const bool demoBypassOperatingHours = bool.fromEnvironment(
+    'BYPASS_OPERATING_HOURS',
+    defaultValue: true,
+  );
+
   /// Validasi jam operasional Puthu Lanang (17:30 – 21:30 WIB)
   bool get isOperatingHours {
+    if (demoBypassOperatingHours) return true;
     final nowWib = DateTime.now().toUtc().add(const Duration(hours: 7));
     final currentMinutes = nowWib.hour * 60 + nowWib.minute;
     return currentMinutes >= 1050 && currentMinutes <= 1290;
