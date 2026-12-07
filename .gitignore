@@ -46,3 +46,13 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Build, cache & release binary artifacts
+.next/
+node_modules/
+build/
+.dart_tool/
+*.apk
+*.tsbuildinfo
+next-env.d.ts
+
