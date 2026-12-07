@@ -2,10 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../core/theme/app_theme.dart';
 
 /// Layar Pembayaran Midtrans Snap In-App (WebView) bertema gelap Puthu Lanang.
-/// Pada platform non-mobile (Web/Desktop), helper [open] otomatis fallback ke `url_launcher`.
+/// Mendukung Android WebView (DOM Storage, Third-Party Cookies, Mixed Content,
+/// Hybrid Composition, & User-Agent mobile Chrome modern) serta fallback `url_launcher`
+/// untuk platform non-mobile (Web/Desktop).
 class MidtransPaymentWebView extends StatefulWidget {
   final String paymentUrl;
   final String? orderId;
@@ -15,6 +18,10 @@ class MidtransPaymentWebView extends StatefulWidget {
     required this.paymentUrl,
     this.orderId,
   });
+
+  static const String _modernMobileChromeUserAgent =
+      'Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
 
   /// Mengembalikan `true` jika platform mendukung WebView native (Android / iOS).
   static bool get supportsInAppWebView =>
@@ -106,8 +113,17 @@ class _MidtransPaymentWebViewState extends State<MidtransPaymentWebView> {
   @override
   void initState() {
     super.initState();
-    _controller = WebViewController()
+
+    // Gunakan AndroidWebViewControllerCreationParams di Android agar
+    // DOM Storage & JavaScriptCanOpenWindowsAutomatically aktif penuh.
+    final PlatformWebViewControllerCreationParams params =
+        WebViewPlatform.instance is AndroidWebViewPlatform
+            ? AndroidWebViewControllerCreationParams()
+            : const PlatformWebViewControllerCreationParams();
+
+    _controller = WebViewController.fromPlatformCreationParams(params)
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setUserAgent(MidtransPaymentWebView._modernMobileChromeUserAgent)
       ..setBackgroundColor(brown)
       ..setNavigationDelegate(
         NavigationDelegate(
@@ -133,6 +149,18 @@ class _MidtransPaymentWebViewState extends State<MidtransPaymentWebView> {
             });
             if (MidtransPaymentWebView.isFinishCallbackUrl(url)) {
               _closeWithResult(true);
+              return;
+            }
+            _verifyPageRendered(url);
+          },
+          onHttpError: (HttpResponseError error) {
+            if (!mounted) return;
+            final code = error.response?.statusCode;
+            if (code != null && code >= 400) {
+              setState(() {
+                _errorMessage =
+                    'Server Midtrans mengembalikan kesalahan HTTP $code. Silakan muat ulang atau buka di browser.';
+              });
             }
           },
           onNavigationRequest: (NavigationRequest request) {
@@ -162,13 +190,75 @@ class _MidtransPaymentWebViewState extends State<MidtransPaymentWebView> {
             if (error.isForMainFrame ?? true) {
               setState(() {
                 _errorMessage =
-                    'Gagal memuat halaman Midtrans (${error.description}). Periksa koneksi internet Anda.';
+                    'Gagal memuat halaman Midtrans (${error.description}). Periksa koneksi internet Anda lalu muat ulang.';
               });
             }
           },
         ),
-      )
-      ..loadRequest(Uri.parse(widget.paymentUrl));
+      );
+
+    final platformController = _controller.platform;
+    if (platformController is AndroidWebViewController) {
+      // AndroidWebViewController sudah mengaktifkan setDomStorageEnabled(true)
+      // dan setJavaScriptCanOpenWindowsAutomatically(true) secara internal.
+      // Tambahkan konfigurasi penuh agar React SPA Midtrans Snap berjalan di Android 9+.
+      platformController.setMediaPlaybackRequiresUserGesture(false);
+      platformController.setUseWideViewPort(true);
+      platformController.setAllowContentAccess(true);
+      platformController.setAllowFileAccess(true);
+      platformController.setMixedContentMode(MixedContentMode.alwaysAllow);
+      platformController.setOnConsoleMessage((JavaScriptConsoleMessage msg) {
+        if (kDebugMode) {
+          debugPrint('[MidtransWebView:${msg.level.name}] ${msg.message}');
+        }
+      });
+
+      final cookieManager = WebViewCookieManager().platform;
+      if (cookieManager is AndroidWebViewCookieManager) {
+        cookieManager.setAcceptThirdPartyCookies(platformController, true);
+      }
+    }
+
+    _controller.loadRequest(Uri.parse(widget.paymentUrl));
+  }
+
+  /// Mendeteksi apabila React SPA Midtrans gagal merender konten (layar putih kosong)
+  /// pada mesin WebView Android lama sehingga pengguna tetap mendapat kartu aksi yang jelas.
+  Future<void> _verifyPageRendered(String loadedUrl) async {
+    if (!loadedUrl.toLowerCase().contains('midtrans')) return;
+    await Future<void>.delayed(const Duration(seconds: 3));
+    if (!mounted || _hasClosed || _errorMessage != null) return;
+
+    try {
+      final result = await _controller.runJavaScriptReturningResult(
+        '(function(){ var b = document.body; if(!b) return 0; return (b.innerText || "").trim().length; })()',
+      );
+      final textLength = int.tryParse(result.toString().replaceAll('"', '')) ?? 1;
+      if (textLength == 0 && mounted && _errorMessage == null) {
+        setState(() {
+          _errorMessage =
+              'Halaman pembayaran Midtrans tidak dapat dirender oleh versi WebView bawaan perangkat ini. Tekan "Muat Ulang" atau lanjutkan melalui browser.';
+        });
+      }
+    } catch (_) {
+      // Abaikan jika JS evaluasi belum siap / halaman sedang berpindah
+    }
+  }
+
+  Future<void> _reloadPage() async {
+    if (!mounted) return;
+    setState(() {
+      _errorMessage = null;
+      _progress = 0.0;
+    });
+    await _controller.reload();
+  }
+
+  Future<void> _openInExternalBrowser() async {
+    final uri = Uri.tryParse(widget.paymentUrl);
+    if (uri != null && await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   Future<void> _launchExternalDeepLink(Uri uri) async {
@@ -185,6 +275,20 @@ class _MidtransPaymentWebViewState extends State<MidtransPaymentWebView> {
     if (_hasClosed || !mounted) return;
     _hasClosed = true;
     Navigator.pop(context, completed);
+  }
+
+  Widget _buildWebView() {
+    if (_controller.platform is AndroidWebViewController) {
+      // Hybrid Composition mencegah permukaan WebView putih kosong pada Android 9 (API 28)
+      return WebViewWidget.fromPlatformCreationParams(
+        params: AndroidWebViewWidgetCreationParams
+            .fromPlatformWebViewWidgetCreationParams(
+          PlatformWebViewWidgetCreationParams(controller: _controller.platform),
+          displayWithHybridComposition: true,
+        ),
+      );
+    }
+    return WebViewWidget(controller: _controller);
   }
 
   @override
@@ -216,7 +320,7 @@ class _MidtransPaymentWebViewState extends State<MidtransPaymentWebView> {
                 'Pembayaran Midtrans',
                 style: TextStyle(
                   color: cream,
-                  fontSize: 16,
+                  fontSize: 15,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -232,6 +336,11 @@ class _MidtransPaymentWebViewState extends State<MidtransPaymentWebView> {
             ],
           ),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh, color: gold),
+              tooltip: 'Muat Ulang',
+              onPressed: _reloadPage,
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 10),
               child: TextButton.icon(
@@ -243,9 +352,11 @@ class _MidtransPaymentWebViewState extends State<MidtransPaymentWebView> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 ),
-                icon: const Icon(Icons.check_circle_outline, color: green, size: 16),
+                icon: const Icon(Icons.check_circle_outline,
+                    color: green, size: 16),
                 label: const Text(
                   'Selesai',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
@@ -267,58 +378,86 @@ class _MidtransPaymentWebViewState extends State<MidtransPaymentWebView> {
         ),
         body: Stack(
           children: [
-            WebViewWidget(controller: _controller),
+            _buildWebView(),
             if (_errorMessage != null)
               Container(
-                color: brown.withValues(alpha: 0.94),
+                color: brown.withValues(alpha: 0.96),
                 padding: const EdgeInsets.all(24),
                 alignment: Alignment.center,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.wifi_off_rounded, color: gold, size: 48),
-                    const SizedBox(height: 14),
-                    Text(
-                      _errorMessage!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: cream,
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: () => _closeWithResult(false),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: muted,
-                            side: const BorderSide(color: border),
-                          ),
-                          icon: const Icon(Icons.arrow_back, size: 16),
-                          label: const Text('Kembali'),
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: brown2,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: border),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline_rounded,
+                          color: gold, size: 46),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Halaman Pembayaran Gagal Dimuat',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: cream,
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
                         ),
-                        const SizedBox(width: 12),
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            setState(() {
-                              _errorMessage = null;
-                              _progress = 0.0;
-                            });
-                            _controller.reload();
-                          },
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: muted,
+                          fontSize: 12.5,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: _reloadPage,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: green,
                             foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                           ),
-                          icon: const Icon(Icons.refresh_rounded, size: 16),
-                          label: const Text('Muat Ulang'),
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          label: const Text(
+                            'Muat Ulang',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _openInExternalBrowser,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: gold,
+                            side: const BorderSide(color: gold),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: const Icon(Icons.open_in_browser, size: 18),
+                          label: const Text(
+                            'Buka di Browser',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],
