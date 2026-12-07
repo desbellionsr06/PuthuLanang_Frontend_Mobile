@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
+import '../../../../views/midtrans_payment_webview.dart';
 import '../../../../widgets/animated_press_wrapper.dart';
+import '../../../orders/presentation/viewmodels/orders_view_model.dart';
 import '../../domain/entities/checkout_entity.dart';
 import '../viewmodels/checkout_view_model.dart';
 
@@ -203,13 +205,47 @@ class _CheckoutViewState extends State<CheckoutView> {
     }
 
     if (result != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _viewModel.paymentMethod == PaymentMethodType.cash
-                ? 'Pesanan berhasil dibuat! Silakan bayar di kasir.'
-                : 'Membuka jendela pembayaran digital Midtrans...',
+      final redirectUrl = _viewModel.paymentRedirectUrl ??
+          (result['payment_url'] ?? result['snap_redirect_url'])?.toString();
+      final orderId = (result['order_id'] ?? result['id'])?.toString();
+
+      if (_viewModel.paymentMethod != PaymentMethodType.cash &&
+          redirectUrl != null &&
+          redirectUrl.isNotEmpty) {
+        final finished = await MidtransPaymentWebView.open(
+          context,
+          paymentUrl: redirectUrl,
+          orderId: orderId,
+        );
+        if (!mounted) return;
+
+        final ordersVm = getIt<OrdersViewModel>();
+        await ordersVm.refreshOrderHistory(widget.appState);
+        ordersVm.dispose();
+        if (orderId != null && orderId.isNotEmpty) {
+          await widget.appState
+              .loadInvoiceTicket(orderId)
+              .catchError((_) {});
+        }
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              finished
+                  ? 'Pembayaran Midtrans selesai. Status pesanan diperbarui!'
+                  : 'Halaman pembayaran ditutup. Anda dapat melanjutkannya dari Riwayat Pesanan.',
+            ),
+            backgroundColor: green,
           ),
+        );
+        Navigator.pop(context);
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Pesanan berhasil dibuat! Silakan bayar di kasir.'),
           backgroundColor: green,
         ),
       );

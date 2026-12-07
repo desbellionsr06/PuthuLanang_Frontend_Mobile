@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../state/app_state.dart';
 import '../../domain/usecases/process_digital_payment.dart';
 
@@ -223,13 +222,6 @@ class OrdersViewModel extends ChangeNotifier {
         orderId: orderId,
       );
       appState.cart.clear();
-
-      if (redirectUrl != null && redirectUrl.isNotEmpty) {
-        final uri = Uri.parse(redirectUrl);
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
-      }
 
       return null;
     } catch (e) {

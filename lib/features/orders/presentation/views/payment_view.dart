@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
+import '../../../../views/midtrans_payment_webview.dart';
 import '../../../../widgets/animated_press_wrapper.dart';
 import '../../../../widgets/entrance_motion.dart';
 import '../viewmodels/orders_view_model.dart';
@@ -85,6 +85,33 @@ class _PaymentViewState extends State<PaymentView> {
     super.dispose();
   }
 
+  Future<void> _openMidtransWebView(String paymentUrl) async {
+    final finished = await MidtransPaymentWebView.open(
+      context,
+      paymentUrl: paymentUrl,
+      orderId: _viewModel.createdOrderId,
+    );
+    if (!mounted) return;
+
+    await _viewModel.refreshOrderHistory(widget.state);
+    final orderId = _viewModel.createdOrderId;
+    if (orderId != null && orderId.isNotEmpty) {
+      await widget.state.loadInvoiceTicket(orderId).catchError((_) {});
+    }
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          finished
+              ? 'Pembayaran Midtrans selesai. Status pesanan diperbarui!'
+              : 'Halaman pembayaran ditutup. Anda dapat membuka kembali kapan saja.',
+        ),
+        backgroundColor: greenPandan,
+      ),
+    );
+  }
+
   Future<void> _processPayment() async {
     final err = await _viewModel.processMidtransPayment(
       appState: widget.state,
@@ -108,12 +135,10 @@ class _PaymentViewState extends State<PaymentView> {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Jendela pembayaran Midtrans berhasil dibuka!'),
-        backgroundColor: greenPandan,
-      ),
-    );
+    final redirectUrl = _viewModel.snapRedirectUrl;
+    if (redirectUrl != null && redirectUrl.isNotEmpty) {
+      await _openMidtransWebView(redirectUrl);
+    }
   }
 
   void _openReceipt() {
@@ -377,14 +402,9 @@ class _PaymentViewState extends State<PaymentView> {
                         height: 50,
                         child: AnimatedPressWrapper(
                           child: ElevatedButton.icon(
-                            onPressed: () async {
-                              final uri = Uri.parse(snapRedirectUrl);
-                              if (await canLaunchUrl(uri)) {
-                                await launchUrl(uri, mode: LaunchMode.externalApplication);
-                              }
-                            },
-                            icon: const Icon(Icons.open_in_browser, size: 20),
-                            label: const Text('Buka Kembali Jendela Midtrans', style: TextStyle(fontWeight: FontWeight.bold)),
+                            onPressed: () => _openMidtransWebView(snapRedirectUrl),
+                            icon: const Icon(Icons.payment_rounded, size: 20),
+                            label: const Text('Buka Kembali Pembayaran Midtrans', style: TextStyle(fontWeight: FontWeight.bold)),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: goldAmber,
                               foregroundColor: Colors.black,

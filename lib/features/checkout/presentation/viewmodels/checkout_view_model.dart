@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../services/location_service.dart';
 import '../../../../state/app_state.dart';
 import '../../../ai_insight/domain/usecases/calculate_queue_estimate.dart';
@@ -183,15 +182,6 @@ class CheckoutViewModel extends ChangeNotifier {
       _paymentRedirectUrl = redirectUrl;
       _isProcessing = false;
       notifyListeners();
-
-      if (paymentCode != 'cash' &&
-          redirectUrl != null &&
-          redirectUrl.isNotEmpty) {
-        final uri = Uri.parse(redirectUrl);
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        }
-      }
 
       return resultData;
     } catch (e) {

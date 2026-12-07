@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
+import '../../../../views/midtrans_payment_webview.dart';
 import '../../../../widgets/animated_press_wrapper.dart';
 import '../../../../widgets/app_card.dart';
 import '../../../../widgets/entrance_motion.dart';
@@ -362,6 +363,13 @@ class _OrdersViewState extends State<OrdersView> {
     final paymentMethod =
         (order['payment_method'] ?? 'cash').toString().toUpperCase();
     final paymentStatus = (order['payment_status'] ?? 'pending').toString();
+    final snapRedirectUrl =
+        (order['snap_redirect_url'] ?? order['payment_url'])?.toString().trim() ??
+            '';
+    final canResumeMidtrans = paymentMethod != 'CASH' &&
+        (rawStatus == 'menunggu pembayaran' ||
+            paymentStatus.toLowerCase() == 'pending') &&
+        snapRedirectUrl.isNotEmpty;
     final orderId = '${order['order_id'] ?? order['id'] ?? ''}';
 
     return AppCard(
@@ -456,6 +464,48 @@ class _OrdersViewState extends State<OrdersView> {
             ],
           ),
           const SizedBox(height: 10),
+          if (canResumeMidtrans) ...[
+            SizedBox(
+              width: double.infinity,
+              child: AnimatedPressWrapper(
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    final finished = await MidtransPaymentWebView.open(
+                      context,
+                      paymentUrl: snapRedirectUrl,
+                      orderId: orderId,
+                    );
+                    if (!mounted) return;
+                    await _viewModel.refreshOrderHistory(widget.state);
+                    if (!mounted) return;
+                    if (finished) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                              'Pembayaran Midtrans selesai. Status pesanan diperbarui!'),
+                          backgroundColor: green,
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.payment_rounded, size: 16),
+                  label: const Text(
+                    'Lanjut ke Pembayaran Midtrans',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: gold,
+                    foregroundColor: brown,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           Row(
             children: [
               Expanded(

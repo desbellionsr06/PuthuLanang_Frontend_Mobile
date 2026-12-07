@@ -3,7 +3,9 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../state/app_state.dart';
 import '../../../../utils/validators.dart';
+import '../../../../views/midtrans_payment_webview.dart';
 import '../../../../widgets/animated_press_wrapper.dart';
+import '../../../orders/presentation/viewmodels/orders_view_model.dart';
 import '../../domain/entities/checkout_entity.dart';
 import '../viewmodels/checkout_view_model.dart';
 
@@ -198,6 +200,39 @@ class _TakeawayViewState extends State<TakeawayView> {
     }
 
     if (result != null) {
+      final redirectUrl = _viewModel.paymentRedirectUrl ??
+          (result['payment_url'] ?? result['snap_redirect_url'])?.toString();
+      final orderId = (result['order_id'] ?? result['id'])?.toString();
+
+      if (selectedPaymentMethod != 'cash' &&
+          redirectUrl != null &&
+          redirectUrl.isNotEmpty) {
+        final finished = await MidtransPaymentWebView.open(
+          context,
+          paymentUrl: redirectUrl,
+          orderId: orderId,
+        );
+        if (!mounted) return;
+
+        final ordersVm = getIt<OrdersViewModel>();
+        await ordersVm.refreshOrderHistory(widget.state);
+        ordersVm.dispose();
+        if (orderId != null && orderId.isNotEmpty) {
+          await widget.state.loadInvoiceTicket(orderId).catchError((_) {});
+        }
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              finished
+                  ? 'Pembayaran Midtrans selesai. Status pesanan diperbarui!'
+                  : 'Halaman pembayaran ditutup. Anda dapat melanjutkannya dari Riwayat Pesanan.',
+            ),
+            backgroundColor: green,
+          ),
+        );
+      }
       Navigator.pop(context);
     }
   }

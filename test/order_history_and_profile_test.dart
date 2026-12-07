@@ -4,6 +4,7 @@ import 'package:puthu_lanang_flutter/features/orders/domain/repositories/orders_
 import 'package:puthu_lanang_flutter/features/orders/domain/usecases/process_digital_payment.dart';
 import 'package:puthu_lanang_flutter/features/orders/presentation/viewmodels/orders_view_model.dart';
 import 'package:puthu_lanang_flutter/features/profile/domain/entities/user_profile.dart';
+import 'package:puthu_lanang_flutter/views/midtrans_payment_webview.dart';
 
 class _StubOrdersRepository implements OrdersRepository {
   @override
@@ -132,6 +133,38 @@ void main() {
         phone: '081234567890',
       );
       expect(p2.initials, 'R');
+    });
+  });
+
+  group('MidtransPaymentWebView Callback Detection', () {
+    test('detects settlement, finish path, and custom scheme callbacks', () {
+      expect(
+        MidtransPaymentWebView.isFinishCallbackUrl(
+          'https://example.com/?order_id=ORD-55&status_code=200&transaction_status=settlement',
+        ),
+        isTrue,
+      );
+      expect(
+        MidtransPaymentWebView.isFinishCallbackUrl(
+          'https://puthulanangbackend-production.up.railway.app/payment/finish?order_id=ORD-55',
+        ),
+        isTrue,
+      );
+      expect(
+        MidtransPaymentWebView.isFinishCallbackUrl(
+          'puthulanang://payment/finish',
+        ),
+        isTrue,
+      );
+    });
+
+    test('does not falsely close on active Midtrans Snap checkout URL', () {
+      expect(
+        MidtransPaymentWebView.isFinishCallbackUrl(
+          'https://app.sandbox.midtrans.com/snap/v4/redirection/abc-123-def',
+        ),
+        isFalse,
+      );
     });
   });
 }
