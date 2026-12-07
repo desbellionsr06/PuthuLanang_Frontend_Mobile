@@ -49,8 +49,9 @@ class MenuViewModel extends ChangeNotifier {
     try {
       _items = await _getMenuCatalog.execute();
       _outlets = await _getOutlets.execute();
-    } catch (_) {
-      _errorMessage = 'Gagal memuat daftar menu.';
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Exception: ', '').trim();
+      _errorMessage = msg.isNotEmpty ? msg : 'Gagal memuat daftar menu.';
     } finally {
       _isLoading = false;
       notifyListeners();

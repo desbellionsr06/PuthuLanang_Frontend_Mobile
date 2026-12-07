@@ -1,3 +1,4 @@
+import '../../../../utils/validators.dart';
 import '../repositories/auth_repository.dart';
 
 /// Use Case: Mengirim kode OTP WhatsApp untuk registrasi atau lupa password.
@@ -10,7 +11,7 @@ class SendAuthOtp {
     required String phone,
     required String type,
   }) async {
-    final cleanPhone = phone.trim();
+    final cleanPhone = Validators.normalizePhone(phone);
     final cleanType = type.trim();
 
     if (!RegExp(r'^\d{9,15}$').hasMatch(cleanPhone)) {

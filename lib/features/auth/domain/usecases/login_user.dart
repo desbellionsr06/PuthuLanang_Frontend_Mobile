@@ -1,3 +1,4 @@
+import '../../../../utils/validators.dart';
 import '../entities/auth_session.dart';
 import '../repositories/auth_repository.dart';
 
@@ -11,7 +12,7 @@ class LoginUser {
     required String phone,
     required String password,
   }) async {
-    final cleanPhone = phone.trim();
+    final cleanPhone = Validators.normalizePhone(phone);
     final cleanPassword = password.trim();
 
     if (cleanPhone.isEmpty || cleanPassword.isEmpty) {

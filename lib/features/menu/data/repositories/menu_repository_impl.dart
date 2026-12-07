@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import '../../../../models/menu_item.dart';
 import '../../../../services/api_service.dart';
 import '../../domain/entities/menu_entity.dart';
@@ -84,7 +85,8 @@ class MenuRepositoryImpl implements MenuRepository {
     try {
       final remote = await ApiService.getMenu();
       return remote.isNotEmpty ? remote : _fallbackMenu;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[MenuRepository] Gagal mengambil menu dari server: $e');
       return _fallbackMenu;
     }
   }

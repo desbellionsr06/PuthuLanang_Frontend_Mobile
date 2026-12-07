@@ -1,13 +1,32 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show Platform, SocketException;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import '../models/menu_item.dart';
+import '../utils/validators.dart';
 
 /// Dilempar saat backend menolak sesi (akun dihapus / token tidak cocok).
 class SessionExpiredException implements Exception {
   final String message;
   SessionExpiredException(this.message);
+
+  @override
+  String toString() => message;
+}
+
+/// Exception terstruktur untuk memisahkan respons HTTP error dari backend
+/// dengan gangguan koneksi jaringan / timeout.
+class ApiException implements Exception {
+  final String message;
+  final int? statusCode;
+  final bool isNetworkError;
+
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.isNetworkError = false,
+  });
 
   @override
   String toString() => message;
@@ -40,17 +59,121 @@ class ApiService {
         : 'http://$_host:5000/api';
   }
 
+  static bool _isSuccessStatus(int statusCode) =>
+      statusCode == 200 || statusCode == 201;
+
+  /// Eksekusi HTTP request dan hanya menampilkan pesan gangguan koneksi
+  /// bila benar-benar terjadi exception jaringan/timeout tanpa respons HTTP.
+  static Future<http.Response> _sendRequest(
+    Future<http.Response> Function() request,
+  ) async {
+    try {
+      return await request();
+    } on TimeoutException {
+      throw const ApiException(
+        'Connection lost: Server tidak merespons (timeout). Periksa koneksi internet Anda lalu coba lagi.',
+        isNetworkError: true,
+      );
+    } on SocketException {
+      throw const ApiException(
+        'Connection lost: Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
+        isNetworkError: true,
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        'Connection lost: Koneksi ke server terputus. Periksa jaringan Anda lalu coba lagi.',
+        isNetworkError: true,
+      );
+    }
+  }
+
+  static dynamic _tryDecodeJson(String rawBody) {
+    final trimmed = rawBody.trim();
+    if (trimmed.isEmpty) return null;
+    try {
+      return jsonDecode(trimmed);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Mengekstrak pesan error asli (`message`, `error`, atau `errors`) dari body JSON backend.
+  static String _extractErrorMessage(http.Response r, String fallback) {
+    final decoded = _tryDecodeJson(r.body);
+    if (decoded is Map) {
+      final rawMessage = decoded['message'];
+      if (rawMessage is String && rawMessage.trim().isNotEmpty) {
+        return rawMessage.trim();
+      }
+      final rawError = decoded['error'];
+      if (rawError is String && rawError.trim().isNotEmpty) {
+        return rawError.trim();
+      }
+      final rawErrors = decoded['errors'];
+      if (rawErrors is List && rawErrors.isNotEmpty) {
+        final parts = rawErrors
+            .map((item) {
+              if (item is Map) {
+                return (item['detail'] ?? item['message'] ?? '').toString().trim();
+              }
+              return item.toString().trim();
+            })
+            .where((text) => text.isNotEmpty)
+            .toList();
+        if (parts.isNotEmpty) {
+          return parts.join(' ');
+        }
+      }
+    }
+    return '$fallback (HTTP ${r.statusCode})';
+  }
+
+  static Map<String, dynamic> _decodeJsonObject(
+    http.Response r,
+    String fallbackError,
+  ) {
+    final decoded = _tryDecodeJson(r.body);
+    if (decoded is Map<String, dynamic>) {
+      return decoded;
+    }
+    if (decoded is Map) {
+      return Map<String, dynamic>.from(decoded);
+    }
+    throw ApiException(
+      '$fallbackError: Format respons server tidak valid.',
+      statusCode: r.statusCode,
+    );
+  }
+
   static Future<List<MenuItem>> getMenu() async {
-    final r = await http
-        .get(Uri.parse('$baseUrl/menu'))
-        .timeout(const Duration(seconds: 8));
-    if (r.statusCode != 200) {
-      throw Exception('Gagal mengambil menu');
+    final r = await _sendRequest(
+      () => http
+          .get(Uri.parse('$baseUrl/menu'))
+          .timeout(const Duration(seconds: 8)),
+    );
+    if (!_isSuccessStatus(r.statusCode)) {
+      throw ApiException(
+        _extractErrorMessage(r, 'Gagal mengambil menu'),
+        statusCode: r.statusCode,
+      );
     }
 
-    final List<dynamic> data = jsonDecode(r.body) as List<dynamic>;
-    return data
-        .map((e) => MenuItem.fromJson(e as Map<String, dynamic>))
+    final decoded = _tryDecodeJson(r.body);
+    final List<dynamic>? rawList = decoded is List
+        ? decoded
+        : (decoded is Map && decoded['data'] is List
+            ? decoded['data'] as List<dynamic>
+            : null);
+
+    if (rawList == null) {
+      throw ApiException(
+        'Format data menu dari server tidak valid.',
+        statusCode: r.statusCode,
+      );
+    }
+
+    return rawList
+        .map((e) => MenuItem.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
   }
 
@@ -62,73 +185,104 @@ class ApiService {
   /// Simpan jwt_token di SharedPreferences untuk validasi sesi berikutnya.
   static Future<Map<String, dynamic>> login(
       String phone, String password) async {
-    final r = await http
-        .post(Uri.parse('$baseUrl/auth/user-login'),
+    final normalizedPhone = Validators.normalizePhone(phone);
+    final r = await _sendRequest(
+      () => http
+          .post(
+            Uri.parse('$baseUrl/auth/user-login'),
             headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'no_whatsapp': phone, 'password': password}))
-        .timeout(_defaultTimeout);
+            body: jsonEncode({
+              'no_whatsapp': normalizedPhone,
+              'password': password,
+            }),
+          )
+          .timeout(_defaultTimeout),
+    );
 
-    final body = jsonDecode(r.body) as Map<String, dynamic>;
-    if (r.statusCode >= 400) {
-      throw Exception(body['message'] ?? body['error'] ?? 'Login gagal');
+    if (!_isSuccessStatus(r.statusCode)) {
+      throw ApiException(
+        _extractErrorMessage(r, 'Login gagal'),
+        statusCode: r.statusCode,
+      );
     }
-    return body;
+    return _decodeJsonObject(r, 'Login gagal');
   }
 
   /// Verifikasi JWT token yang tersimpan: kembalikan data user bila valid.
   /// Gunakan ini saat app startup (restore sesi) untuk cek apakah token masih aktif.
   /// Melempar SessionExpiredException bila token tidak valid/kedaluwarsa.
   static Future<Map<String, dynamic>> verifySession(String jwtToken) async {
-    final r = await http.post(
-      Uri.parse('$baseUrl/auth/verify-session'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $jwtToken',
-      },
-    ).timeout(const Duration(seconds: 8));
+    final r = await _sendRequest(
+      () => http.post(
+        Uri.parse('$baseUrl/auth/verify-session'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $jwtToken',
+        },
+      ).timeout(const Duration(seconds: 8)),
+    );
 
-    final body = jsonDecode(r.body) as Map<String, dynamic>;
     if (r.statusCode == 401 || r.statusCode == 403) {
-      throw SessionExpiredException(body['message'] ?? body['error'] ?? 'Sesi tidak valid.');
+      throw SessionExpiredException(
+        _extractErrorMessage(r, 'Sesi tidak valid.'),
+      );
     }
-    if (r.statusCode != 200) {
-      throw Exception(body['message'] ?? body['error'] ?? 'Gagal verifikasi sesi');
+    if (!_isSuccessStatus(r.statusCode)) {
+      throw ApiException(
+        _extractErrorMessage(r, 'Gagal verifikasi sesi'),
+        statusCode: r.statusCode,
+      );
     }
-    return body; // { valid: true, user: { id, nama, no_whatsapp } }
+    return _decodeJsonObject(r, 'Gagal verifikasi sesi'); // { valid: true, user: { id, nama, no_whatsapp } }
   }
 
   static Future<Map<String, dynamic>> register(
       String name, String phone, String password) async {
-    final r = await http
-        .post(Uri.parse('$baseUrl/auth/user-register'),
+    final normalizedPhone = Validators.normalizePhone(phone);
+    final r = await _sendRequest(
+      () => http
+          .post(
+            Uri.parse('$baseUrl/auth/user-register'),
             headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(
-                {'nama': name, 'no_whatsapp': phone, 'password': password}))
-        .timeout(_defaultTimeout);
-    final body = jsonDecode(r.body) as Map<String, dynamic>;
-    if (r.statusCode >= 400) {
-      throw Exception(body['message'] ?? body['error'] ?? 'Registrasi gagal');
+            body: jsonEncode({
+              'nama': name.trim(),
+              'no_whatsapp': normalizedPhone,
+              'password': password,
+            }),
+          )
+          .timeout(_defaultTimeout),
+    );
+    if (!_isSuccessStatus(r.statusCode)) {
+      throw ApiException(
+        _extractErrorMessage(r, 'Registrasi gagal'),
+        statusCode: r.statusCode,
+      );
     }
-    return body;
+    return _decodeJsonObject(r, 'Registrasi gagal');
   }
 
   static Future<Map<String, dynamic>> sendOtp(String phone,
       {String type = 'register'}) async {
-    final r = await http
-        .post(
-          Uri.parse('$baseUrl/auth/send-otp'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'no_whatsapp': phone,
-            'type': type,
-          }),
-        )
-        .timeout(_defaultTimeout);
-    final body = jsonDecode(r.body) as Map<String, dynamic>;
-    if (r.statusCode >= 400) {
-      throw Exception(body['message'] ?? body['error'] ?? 'Gagal mengirim OTP');
+    final normalizedPhone = Validators.normalizePhone(phone);
+    final r = await _sendRequest(
+      () => http
+          .post(
+            Uri.parse('$baseUrl/auth/send-otp'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'no_whatsapp': normalizedPhone,
+              'type': type.trim(),
+            }),
+          )
+          .timeout(_defaultTimeout),
+    );
+    if (!_isSuccessStatus(r.statusCode)) {
+      throw ApiException(
+        _extractErrorMessage(r, 'Gagal mengirim OTP'),
+        statusCode: r.statusCode,
+      );
     }
-    return body;
+    return _decodeJsonObject(r, 'Gagal mengirim OTP');
   }
 
   static Future<Map<String, dynamic>> verifyOtp({
@@ -138,24 +292,33 @@ class ApiService {
     String? password,
     required bool isRegister,
   }) async {
-    final r = await http
-        .post(
-          Uri.parse('$baseUrl/auth/verify-otp'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'no_whatsapp': phone,
-            'otp_code': otpCode,
-            'nama': name ?? '',
-            'password': password ?? '',
-            'is_register': isRegister,
-          }),
-        )
-        .timeout(_defaultTimeout);
-    final body = jsonDecode(r.body) as Map<String, dynamic>;
-    if (r.statusCode >= 400) {
-      throw Exception(body['message'] ?? body['error'] ?? 'Verifikasi OTP gagal');
+    final normalizedPhone = Validators.normalizePhone(phone);
+    final payload = <String, dynamic>{
+      'no_whatsapp': normalizedPhone,
+      'otp_code': otpCode.trim(),
+      'is_register': isRegister,
+      if (isRegister || (name != null && name.trim().isNotEmpty))
+        'nama': (name ?? '').trim(),
+      if (isRegister || (password != null && password.isNotEmpty))
+        'password': password ?? '',
+    };
+
+    final r = await _sendRequest(
+      () => http
+          .post(
+            Uri.parse('$baseUrl/auth/verify-otp'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(payload),
+          )
+          .timeout(_defaultTimeout),
+    );
+    if (!_isSuccessStatus(r.statusCode)) {
+      throw ApiException(
+        _extractErrorMessage(r, 'Verifikasi OTP gagal'),
+        statusCode: r.statusCode,
+      );
     }
-    return body;
+    return _decodeJsonObject(r, 'Verifikasi OTP gagal');
   }
 
   static Future<Map<String, dynamic>> forgotPassword({
@@ -163,22 +326,27 @@ class ApiService {
     required String otpCode,
     required String newPassword,
   }) async {
-    final r = await http
-        .post(
-          Uri.parse('$baseUrl/auth/forgot-password'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'no_whatsapp': phone,
-            'otp_code': otpCode,
-            'new_password': newPassword,
-          }),
-        )
-        .timeout(_defaultTimeout);
-    final body = jsonDecode(r.body) as Map<String, dynamic>;
-    if (r.statusCode >= 400) {
-      throw Exception(body['message'] ?? body['error'] ?? 'Gagal mengubah password');
+    final normalizedPhone = Validators.normalizePhone(phone);
+    final r = await _sendRequest(
+      () => http
+          .post(
+            Uri.parse('$baseUrl/auth/forgot-password'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'no_whatsapp': normalizedPhone,
+              'otp_code': otpCode.trim(),
+              'new_password': newPassword,
+            }),
+          )
+          .timeout(_defaultTimeout),
+    );
+    if (!_isSuccessStatus(r.statusCode)) {
+      throw ApiException(
+        _extractErrorMessage(r, 'Gagal mengubah password'),
+        statusCode: r.statusCode,
+      );
     }
-    return body;
+    return _decodeJsonObject(r, 'Gagal mengubah password');
   }
 
   static Map<String, String> _authHeaders(String token) => {
@@ -189,12 +357,9 @@ class ApiService {
   // Lempar SessionExpiredException bila akun tidak valid lagi (mis. sudah dihapus / JWT kedaluwarsa)
   static void _throwIfSessionInvalid(http.Response r) {
     if (r.statusCode == 401 || r.statusCode == 403) {
-      String message = 'Sesi berakhir. Silakan masuk kembali.';
-      try {
-        final body = jsonDecode(r.body) as Map<String, dynamic>;
-        message = (body['message'] ?? body['error'] ?? message).toString();
-      } catch (_) {}
-      throw SessionExpiredException(message);
+      throw SessionExpiredException(
+        _extractErrorMessage(r, 'Sesi berakhir. Silakan masuk kembali.'),
+      );
     }
   }
 
@@ -203,19 +368,24 @@ class ApiService {
     required int userId,
     required String token,
   }) async {
-    final r = await http
-        .get(
-          Uri.parse('$baseUrl/orders')
-              .replace(queryParameters: {'user_id': '$userId'}),
-          headers: _authHeaders(token),
-        )
-        .timeout(const Duration(seconds: 8));
+    final r = await _sendRequest(
+      () => http
+          .get(
+            Uri.parse('$baseUrl/orders')
+                .replace(queryParameters: {'user_id': '$userId'}),
+            headers: _authHeaders(token),
+          )
+          .timeout(const Duration(seconds: 8)),
+    );
     _throwIfSessionInvalid(r);
-    if (r.statusCode != 200) {
-      throw Exception('Gagal mengambil riwayat pesanan');
+    if (!_isSuccessStatus(r.statusCode)) {
+      throw ApiException(
+        _extractErrorMessage(r, 'Gagal mengambil riwayat pesanan'),
+        statusCode: r.statusCode,
+      );
     }
 
-    final body = jsonDecode(r.body) as Map<String, dynamic>;
+    final body = _decodeJsonObject(r, 'Gagal mengambil riwayat pesanan');
     final List<dynamic> data = (body['data'] as List<dynamic>?) ?? const [];
     return data.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
@@ -226,21 +396,22 @@ class ApiService {
     required int userId,
     required String token,
   }) async {
-    final r = await http
-        .patch(
-          Uri.parse('$baseUrl/orders/${Uri.encodeComponent(orderId)}/complete'),
-          headers: _authHeaders(token),
-          body: jsonEncode({'user_id': userId}),
-        )
-        .timeout(const Duration(seconds: 8));
+    final r = await _sendRequest(
+      () => http
+          .patch(
+            Uri.parse(
+                '$baseUrl/orders/${Uri.encodeComponent(orderId)}/complete'),
+            headers: _authHeaders(token),
+            body: jsonEncode({'user_id': userId}),
+          )
+          .timeout(const Duration(seconds: 8)),
+    );
     _throwIfSessionInvalid(r);
-    if (r.statusCode >= 400) {
-      String message = 'Gagal menyelesaikan pesanan';
-      try {
-        final body = jsonDecode(r.body) as Map<String, dynamic>;
-        message = (body['error'] ?? message).toString();
-      } catch (_) {}
-      throw Exception(message);
+    if (!_isSuccessStatus(r.statusCode)) {
+      throw ApiException(
+        _extractErrorMessage(r, 'Gagal menyelesaikan pesanan'),
+        statusCode: r.statusCode,
+      );
     }
   }
 
@@ -254,8 +425,10 @@ class ApiService {
     String notes = '',
     String paymentMethod = 'cash',
   }) async {
-    final r = await http
-        .post(Uri.parse('$baseUrl/orders'),
+    final r = await _sendRequest(
+      () => http
+          .post(
+            Uri.parse('$baseUrl/orders'),
             headers: _authHeaders(token),
             body: jsonEncode({
               'user_id': userId,
@@ -265,14 +438,18 @@ class ApiService {
               'total': total,
               'notes': notes,
               'payment_method': paymentMethod,
-            }))
-        .timeout(_defaultTimeout);
+            }),
+          )
+          .timeout(_defaultTimeout),
+    );
     _throwIfSessionInvalid(r);
-    final body = jsonDecode(r.body) as Map<String, dynamic>;
-    if (r.statusCode >= 400) {
-      throw Exception(body['error'] ?? body['message'] ?? 'Pesanan gagal');
+    if (!_isSuccessStatus(r.statusCode)) {
+      throw ApiException(
+        _extractErrorMessage(r, 'Pesanan gagal'),
+        statusCode: r.statusCode,
+      );
     }
-    return body;
+    return _decodeJsonObject(r, 'Pesanan gagal');
   }
 
   // Ambil detail invoice/struk pesanan berdasarkan ID (mendukung ORD-xxx atau ID numerik)
@@ -284,16 +461,21 @@ class ApiService {
     final headers = (token != null && token.trim().isNotEmpty)
         ? _authHeaders(token)
         : {'Content-Type': 'application/json'};
-    final r = await http
-        .get(
-          Uri.parse('$baseUrl/orders/invoice/$cleanId'),
-          headers: headers,
-        )
-        .timeout(_defaultTimeout);
-    if (r.statusCode >= 400) {
-      throw Exception('Invoice pesanan tidak ditemukan.');
+    final r = await _sendRequest(
+      () => http
+          .get(
+            Uri.parse('$baseUrl/orders/invoice/$cleanId'),
+            headers: headers,
+          )
+          .timeout(_defaultTimeout),
+    );
+    if (!_isSuccessStatus(r.statusCode)) {
+      throw ApiException(
+        _extractErrorMessage(r, 'Invoice pesanan tidak ditemukan.'),
+        statusCode: r.statusCode,
+      );
     }
-    final body = jsonDecode(r.body) as Map<String, dynamic>;
+    final body = _decodeJsonObject(r, 'Gagal memuat invoice pesanan');
     return (body['data'] as Map<String, dynamic>?) ?? {};
   }
 

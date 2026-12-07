@@ -1,3 +1,4 @@
+import '../../../../utils/validators.dart';
 import '../entities/auth_session.dart';
 import '../repositories/auth_repository.dart';
 
@@ -14,7 +15,7 @@ class VerifyAuthOtp {
     required String password,
     required bool isRegister,
   }) async {
-    final cleanPhone = phone.trim();
+    final cleanPhone = Validators.normalizePhone(phone);
     final cleanOtp = otpCode.trim();
     final cleanName = name.trim();
     final cleanPassword = password.trim();
@@ -50,8 +51,8 @@ class VerifyAuthOtp {
 
     final session = AuthSession(
       userId: userId,
-      name: cleanName,
-      phone: cleanPhone,
+      name: dataMap?['nama']?.toString() ?? cleanName,
+      phone: dataMap?['no_whatsapp']?.toString() ?? cleanPhone,
       token: dataMap?['token']?.toString() ?? 'server-token-$cleanPhone',
       jwtToken: dataMap?['jwt_token']?.toString(),
       loginTimestamp: DateTime.now().millisecondsSinceEpoch,

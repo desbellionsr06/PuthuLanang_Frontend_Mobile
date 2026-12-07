@@ -1,3 +1,4 @@
+import '../../../../utils/validators.dart';
 import '../repositories/auth_repository.dart';
 
 /// Use Case: Reset password menggunakan kode OTP WhatsApp.
@@ -11,7 +12,7 @@ class ResetPassword {
     required String otpCode,
     required String newPassword,
   }) async {
-    final cleanPhone = phone.trim();
+    final cleanPhone = Validators.normalizePhone(phone);
     final cleanOtp = otpCode.trim();
     final cleanNewPass = newPassword.trim();
 

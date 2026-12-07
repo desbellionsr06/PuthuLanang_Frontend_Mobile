@@ -253,8 +253,9 @@ class AppState extends ChangeNotifier {
 
     try {
       menu = await getIt<GetMenuCatalog>().execute();
-    } catch (_) {
-      error = 'Gagal memuat menu.';
+    } catch (e) {
+      final msg = e.toString().replaceFirst('Exception: ', '').trim();
+      error = msg.isNotEmpty ? msg : 'Gagal memuat menu.';
     }
 
     loading = false;
