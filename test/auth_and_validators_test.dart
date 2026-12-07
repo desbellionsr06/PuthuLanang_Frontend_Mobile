@@ -89,6 +89,36 @@ void main() {
     });
   });
 
+  group('ApiService Base URL Normalization', () {
+    test('defaults to Railway production backend with /api suffix', () {
+      expect(
+        ApiService.baseUrl,
+        'https://puthulanangbackend-production.up.railway.app/api',
+      );
+    });
+
+    test('normalizes dart-define API_BASE_URL with or without /api suffix', () {
+      expect(
+        ApiService.normalizeBaseUrl(
+          'https://puthulanangbackend-production.up.railway.app',
+        ),
+        'https://puthulanangbackend-production.up.railway.app/api',
+      );
+      expect(
+        ApiService.normalizeBaseUrl(
+          'https://puthulanangbackend-production.up.railway.app/',
+        ),
+        'https://puthulanangbackend-production.up.railway.app/api',
+      );
+      expect(
+        ApiService.normalizeBaseUrl(
+          'https://puthulanangbackend-production.up.railway.app/api/',
+        ),
+        'https://puthulanangbackend-production.up.railway.app/api',
+      );
+    });
+  });
+
   group('AuthSession & RestoreAuthSession', () {
     test('effectiveToken prioritizes JWT over legacy token', () {
       const withJwt = AuthSession(

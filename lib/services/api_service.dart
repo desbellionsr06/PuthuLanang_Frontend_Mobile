@@ -49,10 +49,20 @@ class ApiService {
     return 'localhost';
   }
 
+  /// Menormalkan URL dasar backend agar kompatibel baik dengan format root
+  /// (`https://puthulanangbackend-production.up.railway.app`) maupun yang sudah
+  /// menyertakan suffix `/api`.
+  static String normalizeBaseUrl(String raw) {
+    final cleaned = raw.trim().replaceAll(RegExp(r'/+$'), '');
+    if (cleaned.isEmpty) return '';
+    return cleaned.endsWith('/api') ? cleaned : '$cleaned/api';
+  }
+
   // Backend URL (dart-define override, Production Railway, atau Localhost:5000)
   static String get baseUrl {
-    if (_envBaseUrl.trim().isNotEmpty) {
-      return _envBaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    final envNormalized = normalizeBaseUrl(_envBaseUrl);
+    if (envNormalized.isNotEmpty) {
+      return envNormalized;
     }
     return useProduction
         ? 'https://puthulanangbackend-production.up.railway.app/api'
