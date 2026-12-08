@@ -105,61 +105,10 @@ class _HomeViewState extends State<HomeView> {
               ),
               const SizedBox(height: 12),
 
-              // Kartu Pintasan Cepat Insight AI + GPS
+              // Rekomendasi Menu & Insight AI + GPS
               EntranceMotion(
                 index: 3,
-                child: AnimatedPressWrapper(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => AiInsightView(appState: widget.state),
-                      ),
-                    );
-                  },
-                  child: AppCard(
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: green.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.auto_awesome,
-                              color: gold, size: 20),
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Insight Antrean & Menu AI (GPS)',
-                                style: TextStyle(
-                                    color: cream,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13),
-                              ),
-                              SizedBox(height: 2),
-                              Text(
-                                'Cek estimasi antrean berbasis lokasi GPS & saran Gemini AI',
-                                style: TextStyle(color: muted, fontSize: 10),
-                                maxLines: 2,
-                                softWrap: true,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Icon(Icons.chevron_right, color: gold),
-                      ],
-                    ),
-                  ),
-                ),
+                child: _buildRecommendationSection(context),
               ),
               const SizedBox(height: 20),
 
@@ -261,6 +210,161 @@ class _HomeViewState extends State<HomeView> {
         ),
         FloatingCartBar(state: widget.state),
       ],
+    );
+  }
+
+  Widget _buildRecommendationSection(BuildContext context) {
+    void openAiInsight() {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AiInsightView(appState: widget.state),
+        ),
+      );
+    }
+
+    return AppCard(
+      borderColor: gold.withValues(alpha: 0.32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AnimatedPressWrapper(
+            borderRadius: BorderRadius.circular(12),
+            onTap: openAiInsight,
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: green.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: gold.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: gold,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Flexible(
+                            child: Text(
+                              'Rekomendasi AI & Antrean GPS',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: cream,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: gold.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'SMART',
+                              style: TextStyle(
+                                color: gold,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      const Text(
+                        'Cek estimasi antrean langsung berbasis GPS & dapatkan paket menu sesuai selera.',
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 11,
+                          height: 1.35,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: gold,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _recommendationTag(
+                icon: Icons.near_me_outlined,
+                label: 'Cek Antrean GPS',
+                onTap: openAiInsight,
+              ),
+              _recommendationTag(
+                icon: Icons.auto_awesome_outlined,
+                label: 'Racikan Paket AI',
+                onTap: () => widget.state.setTab(1),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _recommendationTag({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return AnimatedPressWrapper(
+      pressedScale: 0.95,
+      borderRadius: BorderRadius.circular(99),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        decoration: BoxDecoration(
+          color: brown,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: gold, size: 13),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: const TextStyle(
+                color: cream,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
