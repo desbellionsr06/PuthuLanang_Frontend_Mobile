@@ -761,49 +761,71 @@ class _TakeawayViewState extends State<TakeawayView> {
                 const SizedBox(height: 20),
 
                 // --- 7. TOTAL & TOMBOL BUAT TIKET ---
-                if (_couponApplied) ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Subtotal:',
-                          style: TextStyle(color: Colors.grey, fontSize: 12)),
-                      Text(rupiah(widget.state.totalPrice),
-                          style: const TextStyle(
-                              color: Colors.grey, fontSize: 12)),
-                    ],
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: brown2,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: border),
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Column(
                     children: [
-                      const Text('Diskon Kupon ($_couponCode):',
-                          style: TextStyle(color: Colors.grey, fontSize: 12)),
-                      Text('-${rupiah(_discountAmount)}',
-                          style: const TextStyle(
-                              color: green,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Total Pembayaran:',
-                        style: TextStyle(color: Colors.white, fontSize: 13)),
-                    Flexible(
-                      child: Text(
-                        rupiah(_payTotal),
-                        style: const TextStyle(
-                            color: gold,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold),
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Subtotal (${widget.state.totalItems} item)',
+                            style: const TextStyle(color: muted, fontSize: 12),
+                          ),
+                          Text(
+                            rupiah(widget.state.totalPrice),
+                            style: const TextStyle(
+                                color: cream,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      if (_couponApplied) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Diskon $_couponCode',
+                                style: const TextStyle(
+                                    color: green, fontSize: 12)),
+                            Text('-${rupiah(_discountAmount)}',
+                                style: const TextStyle(
+                                    color: green,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ],
+                      const Divider(color: border, height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Total Pembayaran',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold)),
+                          Flexible(
+                            child: Text(
+                              rupiah(_payTotal),
+                              style: const TextStyle(
+                                  color: gold,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900),
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
 
