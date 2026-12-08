@@ -7,6 +7,7 @@ import '../../../../widgets/app_card.dart';
 import '../../../../widgets/entrance_motion.dart';
 import '../../../../widgets/floating_cart_bar.dart';
 import '../../../ai_insight/presentation/views/ai_insight_view.dart';
+import '../../../auth/presentation/views/auth_view.dart';
 import '../../../profile/presentation/views/notifications_view.dart';
 
 class HomeView extends StatefulWidget {
@@ -36,123 +37,7 @@ class _HomeViewState extends State<HomeView> {
               // Kartu Profil & Indikator Antrean
               EntranceMotion(
                 index: 0,
-                child: AppCard(
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: green,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          widget.state.userName.isEmpty
-                              ? 'P'
-                              : widget.state.userName[0].toUpperCase(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Puthu Lanang',
-                              style: TextStyle(
-                                color: cream,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                            ),
-                            Text(
-                              'Mobile Smart Takeaway App',
-                              style: TextStyle(
-                                color: muted,
-                                fontSize: 10,
-                              ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Gerai Celaket: Antrean ~12 Mnt',
-                              style: TextStyle(
-                                color: green,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      AnimatedPressWrapper(
-                        pressedScale: 0.92,
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  NotificationsView(state: widget.state),
-                            ),
-                          );
-                        },
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: brown,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: border),
-                              ),
-                              child: const Icon(
-                                Icons.notifications_none,
-                                color: gold,
-                                size: 20,
-                              ),
-                            ),
-                            if (widget.state.unreadNotificationCount > 0)
-                              Positioned(
-                                top: -4,
-                                right: -4,
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 220),
-                                  transitionBuilder: (child, anim) =>
-                                      ScaleTransition(scale: anim, child: child),
-                                  child: Container(
-                                    key: ValueKey<int>(
-                                      widget.state.unreadNotificationCount,
-                                    ),
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: const BoxDecoration(
-                                      color: green,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Text(
-                                      '${widget.state.unreadNotificationCount}',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                child: _buildHomeHeader(context),
               ),
               const SizedBox(height: 14),
 
@@ -430,7 +315,8 @@ class _HomeViewState extends State<HomeView> {
                         widget.state.setTab(1);
                       },
                       child: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                        padding:
+                            EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                         child: Text(
                           'Lihat Semua →',
                           style: TextStyle(
@@ -470,8 +356,9 @@ class _HomeViewState extends State<HomeView> {
                       enableHaptic: false,
                       child: AppCard(
                         padding: EdgeInsets.zero,
-                        borderColor:
-                            qtyInCart > 0 ? green.withValues(alpha: 0.55) : null,
+                        borderColor: qtyInCart > 0
+                            ? green.withValues(alpha: 0.55)
+                            : null,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -486,8 +373,9 @@ class _HomeViewState extends State<HomeView> {
                                     height: 100,
                                     width: double.infinity,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        Container(
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            Container(
                                       height: 100,
                                       color: border,
                                       child: const Center(
@@ -634,5 +522,227 @@ class _HomeViewState extends State<HomeView> {
       ],
     );
   }
-}
 
+  Widget _buildHomeHeader(BuildContext context) {
+    final unread = widget.state.unreadNotificationCount;
+    final badgeLabel = unread > 9 ? '9+' : '$unread';
+    final initial = widget.state.userName.trim().isEmpty
+        ? 'P'
+        : widget.state.userName.trim()[0].toUpperCase();
+
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: widget.state.loggedIn ? 'Buka profil' : 'Masuk akun',
+            child: AnimatedPressWrapper(
+              pressedScale: 0.94,
+              borderRadius: BorderRadius.circular(22),
+              onTap: () {
+                if (widget.state.loggedIn) {
+                  widget.state.setTab(4);
+                } else {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AuthView(state: widget.state),
+                    ),
+                  );
+                }
+              },
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: green,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: gold.withValues(alpha: 0.45),
+                    width: 1.5,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  initial,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Flexible(
+                      child: Text(
+                        'Puthu Lanang',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: cream,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: gold.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        '1935',
+                        style: TextStyle(
+                          color: gold,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'Mobile Smart Takeaway App',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 11,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: green.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                      color: green.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        color: Color(0xFF66BB6A),
+                        size: 7,
+                      ),
+                      SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          'Gerai Celaket • Antrean ~12 Mnt',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Color(0xFF81C784),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Semantics(
+            button: true,
+            label:
+                unread > 0 ? 'Notifikasi, $unread belum dibaca' : 'Notifikasi',
+            child: Tooltip(
+              message: 'Notifikasi Gerai',
+              child: AnimatedPressWrapper(
+                pressedScale: 0.92,
+                borderRadius: BorderRadius.circular(12),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => NotificationsView(state: widget.state),
+                    ),
+                  );
+                },
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: brown,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: border),
+                      ),
+                      child: const Icon(
+                        Icons.notifications_outlined,
+                        color: gold,
+                        size: 21,
+                      ),
+                    ),
+                    if (unread > 0)
+                      Positioned(
+                        top: -4,
+                        right: -4,
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          transitionBuilder: (child, anim) =>
+                              ScaleTransition(scale: anim, child: child),
+                          child: Container(
+                            key: ValueKey<int>(unread),
+                            constraints: const BoxConstraints(
+                              minWidth: 18,
+                              minHeight: 18,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: green,
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(color: brown2, width: 1.5),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              badgeLabel,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
