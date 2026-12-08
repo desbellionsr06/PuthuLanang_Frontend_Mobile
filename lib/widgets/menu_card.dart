@@ -16,6 +16,97 @@ class MenuCard extends StatelessWidget {
     required this.state,
   });
 
+  void _showDetails(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: brown2,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: muted.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset(
+                  item.image,
+                  width: double.infinity,
+                  height: 180,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    height: 180,
+                    color: brown,
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.image_not_supported,
+                        color: muted, size: 36),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(item.name,
+                  style: const TextStyle(
+                      color: cream, fontSize: 18, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 6),
+              Text(item.description,
+                  style:
+                      const TextStyle(color: muted, fontSize: 12, height: 1.4)),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(rupiah(item.price),
+                      style: const TextStyle(
+                          color: gold,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900)),
+                  Text(item.stock > 0 ? 'Stok ${item.stock}' : 'Stok habis',
+                      style: TextStyle(
+                          color: item.stock > 0 ? green : Colors.redAccent,
+                          fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: item.stock > 0
+                      ? () {
+                          state.add(item);
+                          Navigator.pop(context);
+                        }
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                      backgroundColor: green,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12)),
+                  icon: const Icon(Icons.add_shopping_cart),
+                  label: const Text('Tambah ke Keranjang'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final q = state.cart
@@ -25,6 +116,7 @@ class MenuCard extends StatelessWidget {
     return AnimatedPressWrapper(
       pressedScale: 0.985,
       enableHaptic: false,
+      onTap: () => _showDetails(context),
       child: AppCard(
         borderColor: q > 0 ? green.withValues(alpha: 0.55) : null,
         child: Row(
