@@ -815,12 +815,30 @@ class _HomeViewState extends State<HomeView> {
     );
   }
 
+  String _timeGreeting() {
+    final hour = DateTime.now().toUtc().add(const Duration(hours: 7)).hour;
+    if (hour >= 4 && hour <= 10) return 'Selamat Pagi';
+    if (hour >= 11 && hour <= 14) return 'Selamat Siang';
+    if (hour >= 15 && hour <= 17) return 'Selamat Sore';
+    return 'Selamat Malam';
+  }
+
+  String _personalizedGreeting() {
+    final trimmed = widget.state.userName.trim();
+    if (trimmed.isEmpty) {
+      return '${_timeGreeting()}, Sahabat Puthu!';
+    }
+    final firstName = trimmed.split(RegExp(r'\s+')).first;
+    return '${_timeGreeting()}, $firstName!';
+  }
+
   Widget _buildHomeHeader(BuildContext context) {
     final unread = widget.state.unreadNotificationCount;
     final badgeLabel = unread > 9 ? '9+' : '$unread';
     final initial = widget.state.userName.trim().isEmpty
         ? 'P'
         : widget.state.userName.trim()[0].toUpperCase();
+    final greeting = _personalizedGreeting();
 
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -874,15 +892,15 @@ class _HomeViewState extends State<HomeView> {
               children: [
                 Row(
                   children: [
-                    const Flexible(
+                    Flexible(
                       child: Text(
-                        'Puthu Lanang',
+                        greeting,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: cream,
                           fontWeight: FontWeight.w900,
-                          fontSize: 15,
+                          fontSize: 14.5,
                         ),
                       ),
                     ),
@@ -910,7 +928,7 @@ class _HomeViewState extends State<HomeView> {
                 ),
                 const SizedBox(height: 2),
                 const Text(
-                  'Mobile Smart Takeaway App',
+                  'Puthu Lanang • Smart Takeaway Malang',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
