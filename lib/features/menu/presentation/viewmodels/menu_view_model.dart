@@ -28,6 +28,10 @@ class MenuViewModel extends ChangeNotifier {
   Map<String, dynamic>? _aiRecommendation;
   String? _errorMessage;
 
+  String _searchQuery = '';
+  String _categoryFilter = 'Semua';
+  MenuSortOption _sortOption = MenuSortOption.recommended;
+
   List<MenuItem> get items => _items;
   List<OutletEntity> get outlets => _outlets;
   bool get isLoading => _isLoading;
@@ -35,6 +39,9 @@ class MenuViewModel extends ChangeNotifier {
   bool get loadingAi => _loadingAi;
   Map<String, dynamic>? get aiRecommendation => _aiRecommendation;
   String? get errorMessage => _errorMessage;
+  String get searchQuery => _searchQuery;
+  String get categoryFilter => _categoryFilter;
+  MenuSortOption get sortOption => _sortOption;
 
   void toggleAiExpanded() {
     _isAiExpanded = !_isAiExpanded;
@@ -85,5 +92,104 @@ class MenuViewModel extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  void setSearchQuery(String value) {
+    _searchQuery = value.trim().toLowerCase();
+    notifyListeners();
+  }
+
+  void clearSearch() {
+    if (_searchQuery.isEmpty) return;
+    _searchQuery = '';
+    notifyListeners();
+  }
+
+  void setCategoryFilter(String category) {
+    _categoryFilter = category;
+    notifyListeners();
+  }
+
+  void setSortOption(MenuSortOption option) {
+    _sortOption = option;
+    notifyListeners();
+  }
+
+  void setItems(List<MenuItem> items) {
+    if (_items.length == items.length &&
+        _items
+            .asMap()
+            .entries
+            .every((entry) => entry.value.id == items[entry.key].id)) {
+      return;
+    }
+    _items = List.unmodifiable(items);
+    notifyListeners();
+  }
+
+  List<String> get categories {
+    final values = _items
+        .map((item) => item.category.trim())
+        .where((category) => category.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return ['Semua', ...values];
+  }
+
+  List<MenuItem> get filteredItems {
+    var result = _items.where((item) {
+      final matchesSearch = _searchQuery.isEmpty ||
+          item.name.toLowerCase().contains(_searchQuery) ||
+          item.description.toLowerCase().contains(_searchQuery) ||
+          item.category.toLowerCase().contains(_searchQuery);
+      final matchesCategory =
+          _categoryFilter == 'Semua' || item.category == _categoryFilter;
+      return matchesSearch && matchesCategory;
+    }).toList();
+
+    switch (_sortOption) {
+      case MenuSortOption.priceLowToHigh:
+        result.sort((a, b) => a.price.compareTo(b.price));
+        break;
+      case MenuSortOption.priceHighToLow:
+        result.sort((a, b) => b.price.compareTo(a.price));
+        break;
+      case MenuSortOption.rating:
+        result.sort((a, b) => b.rating.compareTo(a.rating));
+        break;
+      case MenuSortOption.name:
+        result.sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        break;
+      case MenuSortOption.recommended:
+        break;
+    }
+
+    return result;
+  }
 }
 
+enum MenuSortOption {
+  recommended,
+  rating,
+  priceLowToHigh,
+  priceHighToLow,
+  name,
+}
+
+extension MenuSortOptionLabel on MenuSortOption {
+  String get label {
+    switch (this) {
+      case MenuSortOption.recommended:
+        return 'Rekomendasi';
+      case MenuSortOption.rating:
+        return 'Rating tertinggi';
+      case MenuSortOption.priceLowToHigh:
+        return 'Harga termurah';
+      case MenuSortOption.priceHighToLow:
+        return 'Harga termahal';
+      case MenuSortOption.name:
+        return 'Nama A-Z';
+    }
+  }
+}

@@ -29,7 +29,10 @@ class _MenuViewState extends State<MenuView> {
   late final bool _ownsViewModel;
 
   final TextEditingController aiPromptController = TextEditingController();
+  final TextEditingController searchController = TextEditingController();
   final GlobalKey<FormState> _aiFormKey = GlobalKey<FormState>();
+  String _categoryFilter = 'Semua';
+  MenuSortOption _sortOption = MenuSortOption.recommended;
 
   @override
   void initState() {
@@ -43,6 +46,7 @@ class _MenuViewState extends State<MenuView> {
   void dispose() {
     widget.state.removeListener(_onStateChanged);
     aiPromptController.dispose();
+    searchController.dispose();
     if (_ownsViewModel) {
       _viewModel.dispose();
     }
@@ -110,6 +114,7 @@ class _MenuViewState extends State<MenuView> {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final listBottomPadding =
         (state.totalItems > 0 ? 182.0 : 116.0) + bottomInset;
+    _viewModel.setItems(state.menu);
 
     return ListenableBuilder(
       listenable: _viewModel,
@@ -143,15 +148,23 @@ class _MenuViewState extends State<MenuView> {
                 const SizedBox(height: 14),
                 EntranceMotion(
                   index: 1,
+                  child: _buildCatalogControls(state),
+                ),
+                const SizedBox(height: 10),
+                EntranceMotion(
+                  index: 2,
                   child: _buildAiRecommenderCard(),
                 ),
                 const SizedBox(height: 16),
-                for (var i = 0; i < state.menu.length; i++)
+                for (var i = 0; i < _viewModel.filteredItems.length; i++)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: EntranceMotion(
-                      index: 2 + i,
-                      child: MenuCard(item: state.menu[i], state: state),
+                      index: 3 + i,
+                      child: MenuCard(
+                        item: _viewModel.filteredItems[i],
+                        state: state,
+                      ),
                     ),
                   ),
               ],
@@ -160,6 +173,152 @@ class _MenuViewState extends State<MenuView> {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildCatalogControls(AppState state) {
+    final categories = _viewModel.categories;
+    if (!categories.contains(_categoryFilter)) {
+      _categoryFilter = 'Semua';
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: brown,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: searchController,
+                  style: const TextStyle(color: cream, fontSize: 13),
+                  decoration: InputDecoration(
+                    hintText: 'Cari menu atau kategori...',
+                    hintStyle: TextStyle(
+                      color: muted.withValues(alpha: 0.6),
+                      fontSize: 12,
+                    ),
+                    prefixIcon: const Icon(Icons.search, color: gold, size: 20),
+                    suffixIcon: searchController.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Hapus pencarian',
+                            onPressed: () {
+                              searchController.clear();
+                              _viewModel.clearSearch();
+                            },
+                            icon:
+                                const Icon(Icons.close, color: muted, size: 18),
+                          ),
+                    filled: true,
+                    fillColor: brown2,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: gold),
+                    ),
+                  ),
+                  onChanged: (value) {
+                    setState(() {});
+                    _viewModel.setSearchQuery(value);
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                constraints: const BoxConstraints(maxWidth: 150),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: brown2,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: border),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<MenuSortOption>(
+                    value: _sortOption,
+                    onChanged: (newValue) {
+                      if (newValue == null) return;
+                      setState(() => _sortOption = newValue);
+                      _viewModel.setSortOption(newValue);
+                    },
+                    items: MenuSortOption.values.map((option) {
+                      return DropdownMenuItem(
+                        value: option,
+                        child: Text(
+                          option.label,
+                          style: const TextStyle(color: cream, fontSize: 12),
+                        ),
+                      );
+                    }).toList(),
+                    dropdownColor: brown2,
+                    iconEnabledColor: gold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 34,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: categories.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 7),
+              itemBuilder: (_, index) {
+                final category = categories[index];
+                final selected = category == _categoryFilter;
+                return ChoiceChip(
+                  label: Text(category),
+                  selected: selected,
+                  onSelected: (_) {
+                    setState(() => _categoryFilter = category);
+                    _viewModel.setCategoryFilter(category);
+                  },
+                  selectedColor: gold,
+                  backgroundColor: brown2,
+                  side: BorderSide(
+                    color: selected ? gold : border,
+                  ),
+                  labelStyle: TextStyle(
+                    color: selected ? brown : cream,
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                  ),
+                  showCheckmark: false,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  visualDensity: VisualDensity.compact,
+                );
+              },
+            ),
+          ),
+          if (_viewModel.filteredItems.isEmpty) ...[
+            const SizedBox(height: 10),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Menu tidak ditemukan. Coba kata kunci atau kategori lain.',
+                style: TextStyle(color: muted, fontSize: 11),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -291,7 +450,8 @@ class _MenuViewState extends State<MenuView> {
                           Expanded(
                             child: TextFormField(
                               controller: aiPromptController,
-                              style: const TextStyle(color: cream, fontSize: 13),
+                              style:
+                                  const TextStyle(color: cream, fontSize: 13),
                               validator: (v) {
                                 final text = v?.trim() ?? '';
                                 if (text.isEmpty) return null;
@@ -315,10 +475,12 @@ class _MenuViewState extends State<MenuView> {
                                     horizontal: 14, vertical: 10),
                                 border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(color: border)),
+                                    borderSide:
+                                        const BorderSide(color: border)),
                                 enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(color: border)),
+                                    borderSide:
+                                        const BorderSide(color: border)),
                                 focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
                                     borderSide: const BorderSide(color: gold)),
@@ -476,9 +638,9 @@ class _MenuViewState extends State<MenuView> {
                                             const SizedBox(width: 8),
                                             Text(
                                               rupiah((aiRecommendation[
-                                                          'total_estimated']
-                                                      as num?)
-                                                  ?.toInt() ??
+                                                              'total_estimated']
+                                                          as num?)
+                                                      ?.toInt() ??
                                                   0),
                                               style: const TextStyle(
                                                   color: gold,
@@ -651,4 +813,3 @@ class _MenuViewState extends State<MenuView> {
     );
   }
 }
-
