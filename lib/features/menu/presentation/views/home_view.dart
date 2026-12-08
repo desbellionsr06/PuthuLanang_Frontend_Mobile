@@ -44,142 +44,7 @@ class _HomeViewState extends State<HomeView> {
               // Banner Utama Cita Rasa Pusaka
               EntranceMotion(
                 index: 1,
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        brown2,
-                        green.withValues(alpha: .28),
-                        brown2,
-                      ],
-                    ),
-                    border: Border.all(color: border),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.25),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Chip(
-                        label: Text('EST. 1935 MALANG'),
-                        backgroundColor: gold,
-                        labelStyle: TextStyle(
-                          color: brown,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 10,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Cita Rasa Pusaka\nSejak 1935',
-                        style: TextStyle(
-                          color: cream,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Dikukus dadakan dalam tabung bambu swang murni dengan harum pandan suji dan gula aren melaka.',
-                        style:
-                            TextStyle(color: muted, fontSize: 12, height: 1.4),
-                      ),
-                      const SizedBox(height: 14),
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final isNarrow = constraints.maxWidth < 280;
-                          return Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            alignment: WrapAlignment.start,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              AnimatedPressWrapper(
-                                child: ElevatedButton(
-                                  onPressed: () {
-                                    widget.state.setTab(1);
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: green,
-                                    foregroundColor: Colors.white,
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: isNarrow ? 12 : 16,
-                                      vertical: 10,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                  child: const FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          'Pesan Takeaway',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        SizedBox(width: 6),
-                                        Text(
-                                          '→',
-                                          style: TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              AnimatedPressWrapper(
-                                child: OutlinedButton.icon(
-                                  onPressed: () {
-                                    widget.state.setTab(2);
-                                  },
-                                  icon: const Icon(Icons.menu_book, size: 15),
-                                  label: const FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      'Baca Cerita',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: cream,
-                                    side: const BorderSide(color: border),
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: isNarrow ? 10 : 14,
-                                      vertical: 10,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
+                child: _buildHeroBanner(context),
               ),
               const SizedBox(height: 14),
 
@@ -520,6 +385,179 @@ class _HomeViewState extends State<HomeView> {
         ),
         FloatingCartBar(state: widget.state),
       ],
+    );
+  }
+
+  Widget _buildHeroBanner(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            brown2,
+            green.withValues(alpha: 0.24),
+            brown2,
+          ],
+        ),
+        border: Border.all(color: gold.withValues(alpha: 0.28)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.28),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -18,
+              top: -18,
+              child: IgnorePointer(
+                child: Icon(
+                  Icons.local_fire_department_rounded,
+                  size: 132,
+                  color: gold.withValues(alpha: 0.06),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: gold,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.verified_rounded,
+                          size: 13,
+                          color: brown,
+                        ),
+                        SizedBox(width: 5),
+                        Text(
+                          'EST. 1935 • MALANG',
+                          style: TextStyle(
+                            color: brown,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 10,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Cita Rasa Pusaka\nSejak 1935',
+                    style: TextStyle(
+                      color: cream,
+                      fontSize: 23,
+                      height: 1.18,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Dikukus dadakan dalam tabung bambu pilihan dengan harum pandan suji dan gula aren asli.',
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 12.5,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isNarrow = constraints.maxWidth < 290;
+                      return Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        alignment: WrapAlignment.start,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          AnimatedPressWrapper(
+                            child: ElevatedButton(
+                              onPressed: () => widget.state.setTab(1),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: green,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(0, 44),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: isNarrow ? 14 : 18,
+                                  vertical: 11,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Pesan Takeaway',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  SizedBox(width: 6),
+                                  Icon(Icons.arrow_forward_rounded, size: 16),
+                                ],
+                              ),
+                            ),
+                          ),
+                          AnimatedPressWrapper(
+                            child: OutlinedButton.icon(
+                              onPressed: () => widget.state.setTab(2),
+                              icon:
+                                  const Icon(Icons.menu_book_rounded, size: 16),
+                              label: const Text(
+                                'Baca Cerita',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: cream,
+                                side: BorderSide(
+                                  color: gold.withValues(alpha: 0.35),
+                                ),
+                                minimumSize: const Size(0, 44),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: isNarrow ? 12 : 16,
+                                  vertical: 11,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
