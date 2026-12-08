@@ -135,85 +135,91 @@ class _FloatingNavTabButtonState extends State<_FloatingNavTabButton> {
   Widget build(BuildContext context) {
     final isSelected = widget.isSelected;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) {
-        if (mounted) setState(() => _isPressed = true);
-      },
-      onTapUp: (_) {
-        if (mounted) setState(() => _isPressed = false);
-      },
-      onTapCancel: () {
-        if (mounted) setState(() => _isPressed = false);
-      },
-      onTap: () {
-        HapticFeedback.selectionClick();
-        widget.onTap();
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedScale(
-              scale: _isPressed ? 0.90 : 1.0,
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOutBack,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOutCubic,
-                width: isSelected ? 54 : 36,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? green.withValues(alpha: 0.30)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(16),
-                  border: isSelected
-                      ? Border.all(
-                          color: gold.withValues(alpha: 0.35),
-                          width: 0.9,
-                        )
-                      : null,
-                ),
-                alignment: Alignment.center,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  child: Icon(
-                    isSelected ? widget.tab.activeIcon : widget.tab.inactiveIcon,
-                    key: ValueKey<bool>(isSelected),
-                    size: isSelected ? 22 : 21,
-                    color: isSelected ? gold : muted,
+    return Semantics(
+      label: widget.tab.label,
+      selected: isSelected,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) {
+          if (mounted) setState(() => _isPressed = true);
+        },
+        onTapUp: (_) {
+          if (mounted) setState(() => _isPressed = false);
+        },
+        onTapCancel: () {
+          if (mounted) setState(() => _isPressed = false);
+        },
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedScale(
+                scale: _isPressed ? 0.90 : 1.0,
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOutBack,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutCubic,
+                  width: isSelected ? 54 : 36,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? green.withValues(alpha: 0.30)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(16),
+                    border: isSelected
+                        ? Border.all(
+                            color: gold.withValues(alpha: 0.35),
+                            width: 0.9,
+                          )
+                        : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    child: Icon(
+                      isSelected
+                          ? widget.tab.activeIcon
+                          : widget.tab.inactiveIcon,
+                      key: ValueKey<bool>(isSelected),
+                      size: isSelected ? 22 : 21,
+                      color: isSelected ? gold : muted,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                style: TextStyle(
-                  color: isSelected ? cream : muted,
-                  fontSize: 10.5,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  letterSpacing: 0.15,
-                  height: 1.15,
-                ),
-                child: Text(
-                  widget.tab.label,
-                  maxLines: 1,
-                  softWrap: false,
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  style: TextStyle(
+                    color: isSelected ? cream : muted,
+                    fontSize: 10.5,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    letterSpacing: 0.15,
+                    height: 1.15,
+                  ),
+                  child: Text(
+                    widget.tab.label,
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
-
