@@ -51,7 +51,8 @@ class _ProfileViewState extends State<ProfileView> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text(
           'Aktifkan / Perpanjang VIP Member',
-          style: TextStyle(color: cream, fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(
+              color: cream, fontSize: 16, fontWeight: FontWeight.bold),
         ),
         content: const Text(
           'Nikmati prioritas antrean dan berbagai keuntungan eksklusif Puthu Lanang.\n\nBiaya Langganan: Rp 10.000',
@@ -69,12 +70,14 @@ class _ProfileViewState extends State<ProfileView> {
               _viewModel.activateVip();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Pembayaran Rp 10.000 Berhasil! Status VIP Aktif.'),
+                  content:
+                      Text('Pembayaran Rp 10.000 Berhasil! Status VIP Aktif.'),
                   backgroundColor: green,
                 ),
               );
             },
-            child: const Text('Bayar Rp 10.000', style: TextStyle(color: Colors.white)),
+            child: const Text('Bayar Rp 10.000',
+                style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -87,9 +90,12 @@ class _ProfileViewState extends State<ProfileView> {
       builder: (context) => AlertDialog(
         backgroundColor: brown2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(title, style: const TextStyle(color: cream, fontSize: 16, fontWeight: FontWeight.bold)),
+        title: Text(title,
+            style: const TextStyle(
+                color: cream, fontSize: 16, fontWeight: FontWeight.bold)),
         content: SingleChildScrollView(
-          child: Text(content, style: const TextStyle(color: muted, fontSize: 13, height: 1.4)),
+          child: Text(content,
+              style: const TextStyle(color: muted, fontSize: 13, height: 1.4)),
         ),
         actions: [
           ElevatedButton(
@@ -124,7 +130,8 @@ class _ProfileViewState extends State<ProfileView> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text(
           'Keluar dari Akun?',
-          style: TextStyle(color: cream, fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(
+              color: cream, fontSize: 16, fontWeight: FontWeight.bold),
         ),
         content: const Text(
           'Sesi JWT dan cache riwayat pesanan lokal akan dihapus dari perangkat ini.',
@@ -265,18 +272,36 @@ class _ProfileViewState extends State<ProfileView> {
               child: AppCard(
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: green,
+                    Container(
+                      width: 58,
+                      height: 58,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: green,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: gold.withValues(alpha: 0.55), width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                              color: green.withValues(alpha: 0.24),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4)),
+                        ],
+                      ),
                       child: Text(
-                        widget.state.userName.isEmpty
+                        widget.state.userName.trim().isEmpty
                             ? 'P'
-                            : widget.state.userName[0].toUpperCase(),
+                            : widget.state.userName
+                                .trim()
+                                .split(RegExp(r'\s+'))
+                                .take(2)
+                                .map((word) => word.isEmpty ? '' : word[0])
+                                .join()
+                                .toUpperCase(),
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 20,
-                        ),
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 18),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -391,7 +416,8 @@ class _ProfileViewState extends State<ProfileView> {
                         const SizedBox(width: 8),
                         _statBox('Selesai', completedOrders, green),
                         const SizedBox(width: 8),
-                        _statBox('Total', widget.state.orderHistory.length, cream),
+                        _statBox(
+                            'Total', widget.state.orderHistory.length, cream),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -557,4 +583,3 @@ class _ProfileViewState extends State<ProfileView> {
     );
   }
 }
-
