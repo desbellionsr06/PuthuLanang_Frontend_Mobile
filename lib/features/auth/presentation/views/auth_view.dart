@@ -575,26 +575,21 @@ class _AuthViewState extends State<AuthView> {
                                           ),
                                         ),
                                     ],
-                                    if (error != null)
-                                      Container(
-                                        width: double.infinity,
-                                        margin:
-                                            const EdgeInsets.only(bottom: 12),
-                                        padding: const EdgeInsets.all(12),
-                                        decoration: BoxDecoration(
-                                          color: Colors.redAccent
-                                              .withValues(alpha: 0.10),
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          border: Border.all(
-                                              color: Colors.redAccent
-                                                  .withValues(alpha: 0.30)),
-                                        ),
-                                        child: Text(error,
-                                            style: const TextStyle(
-                                                color: Colors.redAccent,
-                                                fontSize: 12)),
-                                      ),
+                                    AnimatedSwitcher(
+                                      duration:
+                                          const Duration(milliseconds: 220),
+                                      switchInCurve: Curves.easeOutCubic,
+                                      switchOutCurve: Curves.easeInCubic,
+                                      child: error != null
+                                          ? _AuthErrorBanner(
+                                              key: ValueKey<String>(error),
+                                              message: error,
+                                              onDismiss: _viewModel.clearError,
+                                            )
+                                          : const SizedBox.shrink(
+                                              key: ValueKey('no-auth-error'),
+                                            ),
+                                    ),
                                     const SizedBox(height: 8),
                                     _buildPrimaryActionButton(
                                       busy: busy,
@@ -908,6 +903,93 @@ class _PasswordStrengthIndicator extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _AuthErrorBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback onDismiss;
+
+  const _AuthErrorBanner({
+    super.key,
+    required this.message,
+    required this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      label: 'Kesalahan autentikasi: $message',
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF3A1A18),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: const Color(0xFFFF8A80).withValues(alpha: 0.45),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              margin: const EdgeInsets.only(top: 1),
+              decoration: BoxDecoration(
+                color: Colors.redAccent.withValues(alpha: 0.18),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.error_outline_rounded,
+                color: Color(0xFFFF8A80),
+                size: 16,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Gagal Memproses Permintaan',
+                    style: TextStyle(
+                      color: Color(0xFFFFB4AB),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    message,
+                    style: const TextStyle(
+                      color: Color(0xFFFFDAD6),
+                      fontSize: 12,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: onDismiss,
+              tooltip: 'Tutup pesan kesalahan',
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: EdgeInsets.zero,
+              icon: const Icon(
+                Icons.close_rounded,
+                color: Color(0xFFFFB4AB),
+                size: 18,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
