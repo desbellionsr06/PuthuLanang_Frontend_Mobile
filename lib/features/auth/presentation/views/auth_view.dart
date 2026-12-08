@@ -412,7 +412,7 @@ class _AuthViewState extends State<AuthView> {
                                       validator: (v) =>
                                           Validators.otp(v, length: 4),
                                     ),
-                                    if (isForgotStep)
+                                    if (isForgotStep) ...[
                                       _field(
                                         label: 'KATA SANDI BARU',
                                         controller: newPass,
@@ -427,6 +427,10 @@ class _AuthViewState extends State<AuthView> {
                                             fieldName: 'Kata sandi baru',
                                             minLength: 6),
                                       ),
+                                      _PasswordStrengthIndicator(
+                                        controller: newPass,
+                                      ),
+                                    ],
                                   ] else ...[
                                     if (register)
                                       _field(
@@ -447,7 +451,7 @@ class _AuthViewState extends State<AuthView> {
                                       inputFormatters: Validators.digitsOnly,
                                       validator: (v) => Validators.phone(v),
                                     ),
-                                    if (!isForgotStep)
+                                    if (!isForgotStep) ...[
                                       _field(
                                         label: register
                                             ? 'KATA SANDI'
@@ -467,6 +471,11 @@ class _AuthViewState extends State<AuthView> {
                                           minLength: register ? 6 : 0,
                                         ),
                                       ),
+                                      if (register)
+                                        _PasswordStrengthIndicator(
+                                          controller: pass,
+                                        ),
+                                    ],
                                     if (!register && !isForgotStep)
                                       Align(
                                         alignment: Alignment.centerRight,
@@ -662,6 +671,90 @@ class _AuthViewState extends State<AuthView> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PasswordStrengthIndicator extends StatelessWidget {
+  final TextEditingController controller;
+
+  const _PasswordStrengthIndicator({required this.controller});
+
+  int _evaluateStrength(String value) {
+    final v = value.trim();
+    if (v.isEmpty) return 0;
+    int score = 0;
+    if (v.length >= 6) score++;
+    if (v.length >= 8) score++;
+    if (RegExp(r'[A-Za-z]').hasMatch(v) && RegExp(r'\d').hasMatch(v)) score++;
+    if (RegExp(r'[A-Z]').hasMatch(v) &&
+        RegExp(r'[!@#$%^&*(),.?":{}|<>_\-]').hasMatch(v)) {
+      score++;
+    }
+    return score.clamp(1, 4);
+  }
+
+  (String, Color) _levelInfo(int score) {
+    switch (score) {
+      case 1:
+        return ('Lemah • Gunakan min. 6 karakter & angka', Colors.redAccent);
+      case 2:
+        return ('Cukup • Tambahkan angka atau huruf besar', gold);
+      case 3:
+        return ('Kuat • Kata sandi aman', const Color(0xFF66BB6A));
+      case 4:
+        return ('Sangat Kuat • Perlindungan optimal', green);
+      default:
+        return (
+          'Minimal 6 karakter (kombinasi huruf & angka disarankan)',
+          muted
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final score = _evaluateStrength(value.text);
+        final (label, color) = _levelInfo(score);
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: List.generate(4, (index) {
+                  final active = score > index;
+                  return Expanded(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      height: 4,
+                      margin: EdgeInsets.only(right: index < 3 ? 6 : 0),
+                      decoration: BoxDecoration(
+                        color: active ? color : border.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: score == 0 ? muted : color,
+                  fontSize: 11,
+                  fontWeight: score == 0 ? FontWeight.normal : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
