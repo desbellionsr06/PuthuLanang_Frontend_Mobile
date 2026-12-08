@@ -379,6 +379,31 @@ class _TakeawayViewState extends State<TakeawayView> {
                     ),
                   ),
 
+                // --- PROGRESS CHECKOUT ---
+                Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: brown2,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: border),
+                  ),
+                  child: Row(
+                    children: [
+                      _buildCheckoutStep('1', 'Gerai', true),
+                      Expanded(
+                          child: Container(
+                              height: 2, color: gold.withValues(alpha: 0.55))),
+                      _buildCheckoutStep('2', 'Ambil', true),
+                      Expanded(
+                          child: Container(
+                              height: 2, color: gold.withValues(alpha: 0.55))),
+                      _buildCheckoutStep('3', 'Bayar', true),
+                    ],
+                  ),
+                ),
+
                 // --- 1. PILIHAN GERAI OUTLET ---
                 const Text('📍 Pilihan Gerai Outlet',
                     style: TextStyle(
@@ -1165,6 +1190,40 @@ class _TakeawayViewState extends State<TakeawayView> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCheckoutStep(String number, String label, bool active) {
+    return Semantics(
+      label: 'Langkah $number: $label',
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: active ? green : brown,
+              shape: BoxShape.circle,
+              border: Border.all(color: active ? green : border),
+            ),
+            child: Text(
+              number,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 11),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(label,
+              style: TextStyle(
+                  color: active ? cream : muted,
+                  fontSize: 9,
+                  fontWeight: active ? FontWeight.bold : FontWeight.normal)),
         ],
       ),
     );
