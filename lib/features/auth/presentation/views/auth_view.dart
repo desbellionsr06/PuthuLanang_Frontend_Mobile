@@ -593,74 +593,11 @@ class _AuthViewState extends State<AuthView> {
                                                 fontSize: 12)),
                                       ),
                                     const SizedBox(height: 8),
-                                    SizedBox(
-                                      width: double.infinity,
-                                      child: AnimatedPressWrapper(
-                                        enabled: !busy,
-                                        child: ElevatedButton(
-                                          onPressed: busy
-                                              ? null
-                                              : (isOtpStep
-                                                  ? verifyAndSubmit
-                                                  : submit),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: green,
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(
-                                                vertical: 14),
-                                            shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(14)),
-                                          ),
-                                          child: AnimatedSwitcher(
-                                            duration: const Duration(
-                                                milliseconds: 180),
-                                            child: Row(
-                                              key: ValueKey<String>(
-                                                  '$busy-$isOtpStep-$isForgotStep-$register'),
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                if (busy) ...[
-                                                  const SizedBox(
-                                                    width: 16,
-                                                    height: 16,
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      color: Colors.white,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 10),
-                                                ],
-                                                Text(
-                                                  busy
-                                                      ? 'Memproses...'
-                                                      : isOtpStep
-                                                          ? (isForgotStep
-                                                              ? 'Reset Password'
-                                                              : 'Verifikasi & Daftar')
-                                                          : (!register
-                                                              ? 'Masuk Sekarang'
-                                                              : 'Kirim Kode OTP'),
-                                                  style: const TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      fontSize: 15),
-                                                ),
-                                                if (!busy) ...[
-                                                  const SizedBox(width: 8),
-                                                  const Text('→',
-                                                      style: TextStyle(
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          fontSize: 16)),
-                                                ],
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
+                                    _buildPrimaryActionButton(
+                                      busy: busy,
+                                      isOtpStep: isOtpStep,
+                                      isForgotStep: isForgotStep,
+                                      register: register,
                                     ),
                                   ],
                                 ),
@@ -677,6 +614,80 @@ class _AuthViewState extends State<AuthView> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPrimaryActionButton({
+    required bool busy,
+    required bool isOtpStep,
+    required bool isForgotStep,
+    required bool register,
+  }) {
+    final bool isLoginMode = !isOtpStep && !isForgotStep && !register;
+    final String idleLabel = isOtpStep
+        ? (isForgotStep ? 'Reset Password' : 'Verifikasi & Daftar')
+        : (!register ? 'Masuk Sekarang' : 'Kirim Kode OTP');
+    final String loadingLabel =
+        isLoginMode ? 'Memverifikasi Akun...' : 'Memproses...';
+    final String activeLabel = busy ? loadingLabel : idleLabel;
+
+    return Semantics(
+      button: true,
+      enabled: !busy,
+      label: activeLabel,
+      child: SizedBox(
+        width: double.infinity,
+        child: AnimatedPressWrapper(
+          enabled: !busy,
+          child: ElevatedButton(
+            onPressed: busy ? null : (isOtpStep ? verifyAndSubmit : submit),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: green,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: green.withValues(alpha: 0.58),
+              disabledForegroundColor: Colors.white.withValues(alpha: 0.92),
+              minimumSize: const Size.fromHeight(50),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              elevation: busy ? 0 : 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: Row(
+                key: ValueKey<String>(
+                    '$busy-$isOtpStep-$isForgotStep-$register'),
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (busy) ...[
+                    const SizedBox(
+                      width: 17,
+                      height: 17,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Text(
+                    activeLabel,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                  if (!busy) ...[
+                    const SizedBox(width: 8),
+                    const Icon(Icons.arrow_forward_rounded, size: 18),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
