@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../models/menu_item.dart';
 import '../../../../state/app_state.dart';
 import '../../../../widgets/animated_press_wrapper.dart';
 import '../../../../widgets/app_card.dart';
@@ -22,7 +23,9 @@ class HomeView extends StatefulWidget {
 class _HomeViewState extends State<HomeView> {
   @override
   Widget build(BuildContext context) {
-    final popular = widget.state.menu.take(4).toList();
+    final sortedPopular = [...widget.state.menu]
+      ..sort((a, b) => b.rating.compareTo(a.rating));
+    final popular = sortedPopular.take(4).toList();
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final scrollBottomPadding =
         (widget.state.totalItems > 0 ? 182.0 : 116.0) + bottomInset;
@@ -165,37 +168,70 @@ class _HomeViewState extends State<HomeView> {
                 index: 4,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
-                      '✨ Pilihan Menu Populer',
-                      style: TextStyle(
-                        color: cream,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 16,
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pilihan Menu Populer',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: cream,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Jajanan favorit pelanggan hari ini',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(width: 8),
                     AnimatedPressWrapper(
                       pressedScale: 0.94,
+                      borderRadius: BorderRadius.circular(8),
                       onTap: () {
                         widget.state.setTab(1);
                       },
                       child: const Padding(
                         padding:
-                            EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                        child: Text(
-                          'Lihat Semua →',
-                          style: TextStyle(
-                            color: gold,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
+                            EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Lihat Semua',
+                              style: TextStyle(
+                                color: gold,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                            SizedBox(width: 4),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              color: gold,
+                              size: 14,
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
 
               // Grid Menu Populer
               GridView.builder(
@@ -206,7 +242,7 @@ class _HomeViewState extends State<HomeView> {
                   crossAxisCount: 2,
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
-                  mainAxisExtent: 226,
+                  mainAxisExtent: 244,
                 ),
                 itemBuilder: (c, i) {
                   final m = popular[i];
@@ -216,167 +252,7 @@ class _HomeViewState extends State<HomeView> {
 
                   return EntranceMotion(
                     index: 5 + i,
-                    child: AnimatedPressWrapper(
-                      pressedScale: 0.97,
-                      enableHaptic: false,
-                      child: AppCard(
-                        padding: EdgeInsets.zero,
-                        borderColor: qtyInCart > 0
-                            ? green.withValues(alpha: 0.55)
-                            : null,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Stack(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: const BorderRadius.vertical(
-                                    top: Radius.circular(18),
-                                  ),
-                                  child: Image.asset(
-                                    m.image,
-                                    height: 100,
-                                    width: double.infinity,
-                                    fit: BoxFit.cover,
-                                    errorBuilder:
-                                        (context, error, stackTrace) =>
-                                            Container(
-                                      height: 100,
-                                      color: border,
-                                      child: const Center(
-                                        child: Icon(Icons.image_not_supported,
-                                            color: muted),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                if (qtyInCart > 0)
-                                  Positioned(
-                                    top: 8,
-                                    left: 8,
-                                    child: AnimatedSwitcher(
-                                      duration:
-                                          const Duration(milliseconds: 200),
-                                      transitionBuilder: (child, anim) =>
-                                          ScaleTransition(
-                                              scale: anim, child: child),
-                                      child: Container(
-                                        key: ValueKey<int>(qtyInCart),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 7,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: green,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
-                                        child: Text(
-                                          '${qtyInCart}x',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                Positioned(
-                                  top: 8,
-                                  right: 8,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.6),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(Icons.star,
-                                            color: gold, size: 12),
-                                        const SizedBox(width: 3),
-                                        Text(
-                                          '${m.rating}',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    m.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: cream,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    rupiah(m.price),
-                                    style: const TextStyle(
-                                      color: gold,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: AnimatedPressWrapper(
-                                      child: ElevatedButton(
-                                        onPressed: () {
-                                          HapticFeedback.lightImpact();
-                                          setState(() {
-                                            widget.state.add(m);
-                                          });
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: green,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(
-                                              vertical: 6),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          '+ Tambah',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    child: _buildFeaturedMenuCard(m, qtyInCart),
                   );
                 },
               ),
@@ -385,6 +261,244 @@ class _HomeViewState extends State<HomeView> {
         ),
         FloatingCartBar(state: widget.state),
       ],
+    );
+  }
+
+  Widget _buildFeaturedMenuCard(MenuItem m, int qtyInCart) {
+    return AnimatedPressWrapper(
+      pressedScale: 0.97,
+      enableHaptic: false,
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        borderColor: qtyInCart > 0 ? green.withValues(alpha: 0.6) : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(18),
+                  ),
+                  child: Image.asset(
+                    m.image,
+                    height: 102,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      height: 102,
+                      color: border,
+                      child: const Center(
+                        child: Icon(Icons.image_not_supported, color: muted),
+                      ),
+                    ),
+                  ),
+                ),
+                if (qtyInCart > 0)
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      transitionBuilder: (child, anim) =>
+                          ScaleTransition(scale: anim, child: child),
+                      child: Container(
+                        key: ValueKey<int>(qtyInCart),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: green,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '${qtyInCart}x',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_rounded, color: gold, size: 12),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${m.rating}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      m.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: cream,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      m.description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: muted,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      rupiah(m.price),
+                      style: const TextStyle(
+                        color: gold,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: qtyInCart == 0
+                          ? SizedBox(
+                              key: const ValueKey('home-add-btn'),
+                              width: double.infinity,
+                              child: AnimatedPressWrapper(
+                                child: ElevatedButton.icon(
+                                  onPressed: () {
+                                    HapticFeedback.lightImpact();
+                                    setState(() {
+                                      widget.state.add(m);
+                                    });
+                                  },
+                                  icon: const Icon(Icons.add_rounded, size: 15),
+                                  label: const Text(
+                                    'Tambah',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: green,
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size(0, 34),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 6,
+                                    ),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Container(
+                              key: const ValueKey('home-qty-stepper'),
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: brown,
+                                borderRadius: BorderRadius.circular(9),
+                                border: Border.all(
+                                  color: green.withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  IconButton(
+                                    onPressed: () {
+                                      HapticFeedback.selectionClick();
+                                      setState(() {
+                                        widget.state.remove(m);
+                                      });
+                                    },
+                                    tooltip: 'Kurangi jumlah',
+                                    constraints: const BoxConstraints(
+                                      minWidth: 34,
+                                      minHeight: 34,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    icon: const Icon(
+                                      Icons.remove_rounded,
+                                      color: cream,
+                                      size: 16,
+                                    ),
+                                  ),
+                                  Text(
+                                    '$qtyInCart',
+                                    style: const TextStyle(
+                                      color: gold,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    onPressed: () {
+                                      HapticFeedback.lightImpact();
+                                      setState(() {
+                                        widget.state.add(m);
+                                      });
+                                    },
+                                    tooltip: 'Tambah jumlah',
+                                    constraints: const BoxConstraints(
+                                      minWidth: 34,
+                                      minHeight: 34,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    icon: const Icon(
+                                      Icons.add_rounded,
+                                      color: Color(0xFF66BB6A),
+                                      size: 16,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
