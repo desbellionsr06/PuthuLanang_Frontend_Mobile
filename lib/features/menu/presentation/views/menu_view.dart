@@ -167,6 +167,65 @@ class _MenuViewState extends State<MenuView> {
                       ),
                     ),
                   ),
+                if (_viewModel.filteredItems.isEmpty) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 18, horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: brown2,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: border),
+                    ),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: gold.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                            border:
+                                Border.all(color: gold.withValues(alpha: 0.28)),
+                          ),
+                          child: const Icon(Icons.search_off_rounded,
+                              color: gold, size: 24),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Menu tidak ditemukan',
+                          style: TextStyle(
+                              color: cream,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'Coba kata kunci lain atau tampilkan seluruh kategori.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: muted, fontSize: 11),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            searchController.clear();
+                            setState(() => _categoryFilter = 'Semua');
+                            _viewModel.clearSearch();
+                            _viewModel.setCategoryFilter('Semua');
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: gold,
+                            side: const BorderSide(color: gold),
+                          ),
+                          icon: const Icon(Icons.refresh_rounded, size: 16),
+                          label: const Text('Reset Pencarian',
+                              style: TextStyle(fontSize: 11)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
             FloatingCartBar(state: state),
