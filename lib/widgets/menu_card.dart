@@ -5,6 +5,7 @@ import '../models/menu_item.dart';
 import '../state/app_state.dart';
 import 'animated_press_wrapper.dart';
 import 'app_card.dart';
+import 'product_image.dart';
 
 class MenuCard extends StatelessWidget {
   final MenuItem item;
@@ -45,18 +46,11 @@ class MenuCard extends StatelessWidget {
               const SizedBox(height: 14),
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  item.image,
+                child: ProductImage(
+                  assetPath: item.image,
                   width: double.infinity,
                   height: 180,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    height: 180,
-                    color: brown,
-                    alignment: Alignment.center,
-                    child: const Icon(Icons.image_not_supported,
-                        color: muted, size: 36),
-                  ),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
               const SizedBox(height: 14),
@@ -124,21 +118,10 @@ class MenuCard extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
-              child: Image.asset(
-                item.image,
+              child: ProductImage(
+                assetPath: item.image,
                 width: 86,
                 height: 86,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) {
-                  return Container(
-                    width: 86,
-                    height: 86,
-                    color: brown,
-                    child: const Icon(
-                      Icons.image_not_supported,
-                    ),
-                  );
-                },
               ),
             ),
             const SizedBox(width: 10),
