@@ -101,6 +101,44 @@ class MenuCard extends StatelessWidget {
     );
   }
 
+  Future<void> _confirmRemove(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: brown2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: border),
+        ),
+        title: const Text(
+          'Hapus dari keranjang?',
+          style: TextStyle(color: cream, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          '${item.name} akan dihapus dari keranjang.',
+          style: const TextStyle(color: muted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal', style: TextStyle(color: muted)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      state.remove(item);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final q = state.cart
@@ -228,7 +266,11 @@ class MenuCard extends StatelessWidget {
                                     child: IconButton(
                                       onPressed: () {
                                         HapticFeedback.selectionClick();
-                                        state.remove(item);
+                                        if (q == 1) {
+                                          _confirmRemove(context);
+                                        } else {
+                                          state.remove(item);
+                                        }
                                       },
                                       icon: const Icon(
                                         Icons.remove,
