@@ -221,3 +221,38 @@ Hasil build berada di: `build/app/outputs/flutter-apk/app-release.apk`.
 - **Mata Kuliah**: Pemrograman Mobile (`VTS50032`)
 - **Institusi**: Fakultas Vokasi, Universitas Brawijaya
 - **Proyek**: Sistem *Smart Takeaway* & Manajemen Operasional **Puthu Lanang Celaket Malang (Est. 1935)**
+
+---
+
+## Frontend UI/UX Design System
+
+### Identitas Visual
+
+- Palet utama: cokelat gelap `#17110C`, cokelat sekunder `#241913`, krem `#F8F4EC`, emas `#E69616`, hijau `#2E7D32`, dan warna teks muted `#C5B8A8`.
+- Bentuk kartu menggunakan sudut 12–22 piksel, border tipis, dan shadow ringan untuk menjaga hierarki visual tanpa menghilangkan identitas *heritage dark wood*.
+- Penggunaan status mengikuti makna: emas untuk antrean/perhatian, hijau untuk tersedia/berhasil, dan merah untuk habis/error.
+- Transisi visual menggunakan durasi pendek 180–250 ms dengan kurva `easeOutCubic` atau `easeOutBack` untuk micro-interaction.
+
+### Komponen Reusable
+
+- `AppCard`: container kartu konsisten untuk section dan ringkasan.
+- `MenuCard`: kartu katalog dengan kategori, rating, stok, quantity stepper, detail bottom sheet, dan fallback gambar.
+- `ProductImage`: tampilan gambar produk serta fallback visual yang konsisten.
+- `FloatingCartBar`: ringkasan keranjang tetap yang muncul saat item aktif.
+- `FloatingNavBar`: navigasi utama dengan state selected, haptic feedback, dan semantic label.
+- `EntranceMotion` dan `AnimatedPressWrapper`: animasi masuk dan press yang konsisten di seluruh layar.
+
+### Responsivitas dan Aksesibilitas
+
+- Gunakan `SafeArea`, `MediaQuery.paddingOf`, `Expanded`, `Flexible`, dan `FittedBox` pada area sempit.
+- Hindari teks statis yang dapat meluber; gunakan `maxLines`, `overflow`, dan pemisah responsif.
+- Ikon aksi penting wajib memiliki `tooltip` atau `Semantics` yang menjelaskan fungsinya.
+- Dialog konfirmasi digunakan untuk tindakan penghapusan agar tidak terjadi secara tidak sengaja.
+- Progress checkout disajikan dalam tahapan visual gerai, pengambilan, dan pembayaran.
+
+### Pengujian Frontend
+
+- Jalankan pemeriksaan kode dengan `dart format <file>` dan `flutter analyze`.
+- Jalankan seluruh unit/widget test dengan `flutter test`.
+- Widget test katalog tersedia di `test/menu_ui_test.dart` untuk verifikasi hierarki kartu, status stok, harga, dan detail produk.
+- Jalankan pemeriksaan web dengan `flutter build web` sebelum merilis branch frontend.

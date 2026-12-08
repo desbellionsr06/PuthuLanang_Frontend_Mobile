@@ -33,6 +33,15 @@ class _AuthViewState extends State<AuthView> {
   final TextEditingController newPass = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
+  final FocusNode _nameFocus = FocusNode();
+  final FocusNode _phoneFocus = FocusNode();
+  final FocusNode _passFocus = FocusNode();
+  final FocusNode _otpFocus = FocusNode();
+  final FocusNode _newPassFocus = FocusNode();
+
+  bool _obscurePassword = true;
+  bool _obscureNewPassword = true;
+
   @override
   void initState() {
     super.initState();
@@ -47,6 +56,11 @@ class _AuthViewState extends State<AuthView> {
     pass.dispose();
     otpCode.dispose();
     newPass.dispose();
+    _nameFocus.dispose();
+    _phoneFocus.dispose();
+    _passFocus.dispose();
+    _otpFocus.dispose();
+    _newPassFocus.dispose();
     if (_ownsViewModel) {
       _viewModel.dispose();
     }
@@ -128,12 +142,17 @@ class _AuthViewState extends State<AuthView> {
   }
 
   void switchMode(bool isRegister) {
+    FocusScope.of(context).unfocus();
     _viewModel.switchMode(isRegister);
     name.clear();
     phone.clear();
     pass.clear();
     otpCode.clear();
     newPass.clear();
+    setState(() {
+      _obscurePassword = true;
+      _obscureNewPassword = true;
+    });
     _formKey.currentState?.reset();
   }
 
@@ -151,427 +170,710 @@ class _AuthViewState extends State<AuthView> {
         return Scaffold(
           backgroundColor: brown,
           body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // TOMBOL BACK & HEADER ATAS
-                      Row(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final isCompact = width < 360;
+                final isWide = width >= 760;
+                final outerPadding = isCompact ? 14.0 : (isWide ? 32.0 : 20.0);
+                final cardPadding = isCompact ? 14.0 : 18.0;
+
+                final headerBar = _buildHeaderBar(
+                  context,
+                  busy: busy,
+                  isOtpStep: isOtpStep,
+                  isForgotStep: isForgotStep,
+                  isCompact: isCompact,
+                );
+                final brandHero = _buildBrandHero(
+                  isForgotStep: isForgotStep,
+                  isOtpStep: isOtpStep,
+                  isCompact: isCompact,
+                  alignStart: isWide,
+                );
+                final formCard = _buildAuthFormCard(
+                  context,
+                  busy: busy,
+                  isOtpStep: isOtpStep,
+                  isForgotStep: isForgotStep,
+                  register: register,
+                  error: error,
+                  cardPadding: cardPadding,
+                );
+
+                return Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(outerPadding),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: isWide ? 880 : 420,
+                      ),
+                      child: isWide
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                headerBar,
+                                const SizedBox(height: 28),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Expanded(
+                                      flex: 5,
+                                      child: Padding(
+                                        padding:
+                                            const EdgeInsets.only(right: 28),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            brandHero,
+                                            const SizedBox(height: 18),
+                                            _buildHeritageHighlights(),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 6,
+                                      child: formCard,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                headerBar,
+                                SizedBox(height: isCompact ? 18 : 28),
+                                brandHero,
+                                SizedBox(height: isCompact ? 18 : 24),
+                                formCard,
+                              ],
+                            ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeaderBar(
+    BuildContext context, {
+    required bool busy,
+    required bool isOtpStep,
+    required bool isForgotStep,
+    required bool isCompact,
+  }) {
+    return Row(
+      children: [
+        if (Navigator.of(context).canPop() || isOtpStep || isForgotStep) ...[
+          Container(
+            decoration: BoxDecoration(
+              color: brown2,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: border),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+              onPressed: busy
+                  ? null
+                  : () {
+                      if (isOtpStep || isForgotStep) {
+                        _viewModel.exitSubStep();
+                      } else if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+              tooltip: 'Kembali',
+            ),
+          ),
+          SizedBox(width: isCompact ? 10 : 12),
+        ],
+        Container(
+          width: isCompact ? 32 : 36,
+          height: isCompact ? 32 : 36,
+          decoration: BoxDecoration(
+            color: green,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            'PL',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: isCompact ? 12 : 14,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Puthu Lanang',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              Text(
+                'Mobile Smart Takeaway App',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: muted, fontSize: 10),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBrandHero({
+    required bool isForgotStep,
+    required bool isOtpStep,
+    required bool isCompact,
+    required bool alignStart,
+  }) {
+    final crossAxis =
+        alignStart ? CrossAxisAlignment.start : CrossAxisAlignment.center;
+    final logoSize = isCompact ? 54.0 : 64.0;
+    final titleSize = isCompact ? 19.0 : 22.0;
+
+    return EntranceMotion(
+      index: 0,
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: crossAxis,
+          children: [
+            Container(
+              width: logoSize,
+              height: logoSize,
+              decoration: BoxDecoration(
+                color: green,
+                borderRadius: BorderRadius.circular(isCompact ? 14 : 16),
+              ),
+              child: Center(
+                child: Icon(
+                  Icons.local_fire_department,
+                  color: brown,
+                  size: isCompact ? 28 : 34,
+                ),
+              ),
+            ),
+            SizedBox(height: isCompact ? 12 : 16),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: Text(
+                isForgotStep
+                    ? 'Pulihkan Password'
+                    : (isOtpStep
+                        ? 'Verifikasi WhatsApp'
+                        : 'Puthu Lanang Malang'),
+                key: ValueKey<String>('$isForgotStep-$isOtpStep'),
+                textAlign: alignStart ? TextAlign.left : TextAlign.center,
+                style: TextStyle(
+                  color: cream,
+                  fontSize: titleSize,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              isForgotStep
+                  ? 'Masukkan nomor WA untuk reset sandi'
+                  : (isOtpStep
+                      ? 'Masukkan 4 digit kode yang dikirim via WA'
+                      : 'Pelanggan End-User Mobile App'),
+              textAlign: alignStart ? TextAlign.left : TextAlign.center,
+              style: const TextStyle(
+                color: gold,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeritageHighlights() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: brown2,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Resep Pusaka Sejak 1935 • Gerai Celaket',
+            style: TextStyle(
+              color: cream,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Pesan jajanan tradisional hangat lebih cepat, pantau antrean langsung, dan ambil tanpa menunggu lama.',
+            style: TextStyle(color: muted, fontSize: 12, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAuthFormCard(
+    BuildContext context, {
+    required bool busy,
+    required bool isOtpStep,
+    required bool isForgotStep,
+    required bool register,
+    required String? error,
+    required double cardPadding,
+  }) {
+    return EntranceMotion(
+      index: 1,
+      child: Container(
+        padding: EdgeInsets.all(cardPadding),
+        decoration: BoxDecoration(
+          color: brown2,
+          border: Border.all(color: border),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Form(
+          key: _formKey,
+          child: AutofillGroup(
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: Column(
+                children: [
+                  if (!isOtpStep && !isForgotStep) ...[
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: brown,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: border),
+                      ),
+                      child: Row(
                         children: [
-                          if (Navigator.of(context).canPop() ||
-                              isOtpStep ||
-                              isForgotStep) ...[
-                            Container(
-                              decoration: BoxDecoration(
-                                color: brown2,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: border),
-                              ),
-                              child: IconButton(
-                                icon: const Icon(Icons.arrow_back,
-                                    color: Colors.white, size: 20),
-                                onPressed: () {
-                                  if (isOtpStep || isForgotStep) {
-                                    _viewModel.exitSubStep();
-                                  } else if (Navigator.of(context).canPop()) {
-                                    Navigator.of(context).pop();
-                                  }
-                                },
-                                tooltip: 'Kembali',
+                          Expanded(
+                            child: AnimatedPressWrapper(
+                              pressedScale: 0.97,
+                              enabled: !busy,
+                              onTap: busy ? null : () => switchMode(false),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOutCubic,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: !register ? green : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4),
+                                    child: Text(
+                                      'Masuk Akun',
+                                      style: TextStyle(
+                                          color:
+                                              !register ? Colors.white : muted,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 12),
-                          ],
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: green,
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text('PL',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14)),
                           ),
-                          const SizedBox(width: 10),
-                          const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Puthu Lanang',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14)),
-                              Text('Mobile Smart Takeaway App',
-                                  style: TextStyle(color: muted, fontSize: 10)),
-                            ],
+                          Expanded(
+                            child: AnimatedPressWrapper(
+                              pressedScale: 0.97,
+                              enabled: !busy,
+                              onTap: busy ? null : () => switchMode(true),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOutCubic,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: register ? green : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4),
+                                    child: Text(
+                                      'Daftar Akun Baru',
+                                      style: TextStyle(
+                                          color:
+                                              register ? Colors.white : muted,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
-
-                      const SizedBox(height: 30),
-
-                      // LOGO TENGAH & JUDUL
-                      EntranceMotion(
-                        index: 0,
-                        child: Center(
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 64,
-                                height: 64,
-                                decoration: BoxDecoration(
-                                  color: green,
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: const Center(
-                                  child: Icon(Icons.local_fire_department,
-                                      color: brown, size: 34),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 220),
-                                child: Text(
-                                  isForgotStep
-                                      ? 'Pulihkan Password'
-                                      : (isOtpStep
-                                          ? 'Verifikasi WhatsApp'
-                                          : 'Puthu Lanang Malang'),
-                                  key: ValueKey<String>(
-                                      '$isForgotStep-$isOtpStep'),
-                                  style: const TextStyle(
-                                      color: cream,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w900),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                isForgotStep
-                                    ? 'Masukkan nomor WA untuk reset sandi'
-                                    : (isOtpStep
-                                        ? 'Masukkan 4 digit kode yang dikirim via WA'
-                                        : 'Pelanggan End-User Mobile App'),
-                                style: const TextStyle(
-                                    color: gold,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 240),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      final slide = Tween<Offset>(
+                        begin: const Offset(0.03, 0),
+                        end: Offset.zero,
+                      ).animate(animation);
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: slide,
+                          child: child,
                         ),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // KARTU UTAMA FORM
-                      EntranceMotion(
-                        index: 1,
-                        child: Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: brown2,
-                            border: Border.all(color: border),
-                            borderRadius: BorderRadius.circular(22),
-                          ),
-                          child: Form(
-                            key: _formKey,
-                            child: AnimatedSize(
-                              duration: const Duration(milliseconds: 240),
-                              curve: Curves.easeOutCubic,
-                              alignment: Alignment.topCenter,
-                              child: Column(
-                                children: [
-                                  if (!isOtpStep && !isForgotStep) ...[
-                                    Container(
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: BoxDecoration(
-                                        color: brown,
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(color: border),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: AnimatedPressWrapper(
-                                              pressedScale: 0.97,
-                                              enabled: !busy,
-                                              onTap: busy
-                                                  ? null
-                                                  : () => switchMode(false),
-                                              child: AnimatedContainer(
-                                                duration: const Duration(
-                                                    milliseconds: 220),
-                                                curve: Curves.easeOutCubic,
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        vertical: 10),
-                                                alignment: Alignment.center,
-                                                decoration: BoxDecoration(
-                                                  color: !register
-                                                      ? green
-                                                      : Colors.transparent,
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
-                                                ),
-                                                child: FittedBox(
-                                                  fit: BoxFit.scaleDown,
-                                                  child: Padding(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 4),
-                                                    child: Text(
-                                                      'Masuk Akun',
-                                                      style: TextStyle(
-                                                          color: !register
-                                                              ? Colors.white
-                                                              : muted,
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          fontSize: 13),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          Expanded(
-                                            child: AnimatedPressWrapper(
-                                              pressedScale: 0.97,
-                                              enabled: !busy,
-                                              onTap: busy
-                                                  ? null
-                                                  : () => switchMode(true),
-                                              child: AnimatedContainer(
-                                                duration: const Duration(
-                                                    milliseconds: 220),
-                                                curve: Curves.easeOutCubic,
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        vertical: 10),
-                                                alignment: Alignment.center,
-                                                decoration: BoxDecoration(
-                                                  color: register
-                                                      ? green
-                                                      : Colors.transparent,
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
-                                                ),
-                                                child: FittedBox(
-                                                  fit: BoxFit.scaleDown,
-                                                  child: Padding(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 4),
-                                                    child: Text(
-                                                      'Daftar Akun Baru',
-                                                      style: TextStyle(
-                                                          color: register
-                                                              ? Colors.white
-                                                              : muted,
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          fontSize: 13),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(height: 20),
-                                  ],
-
-                              if (isOtpStep) ...[
-                                _field(
-                                  label: 'KODE OTP (4 DIGIT)',
-                                  controller: otpCode,
-                                  icon: Icons.lock_clock_outlined,
-                                  keyboardType: TextInputType.number,
-                                  hint: 'Masukkan kode OTP',
-                                  inputFormatters: [
-                                    ...Validators.digitsOnly,
-                                    LengthLimitingTextInputFormatter(4)
-                                  ],
-                                  validator: (v) =>
-                                      Validators.otp(v, length: 4),
-                                ),
-                                if (isForgotStep)
-                                  _field(
-                                    label: 'KATA SANDI BARU',
-                                    controller: newPass,
-                                    icon: Icons.lock_reset,
-                                    obscure: true,
-                                    hint: 'Password baru (min. 6 karakter)',
-                                    validator: (v) => Validators.password(v,
-                                        fieldName: 'Kata sandi baru',
-                                        minLength: 6),
-                                  ),
-                              ] else ...[
-                                if (register)
-                                  _field(
-                                    label: 'NAMA LENGKAP',
-                                    controller: name,
-                                    icon: Icons.person_outline,
-                                    hint: 'Nama Anda',
-                                    keyboardType: TextInputType.name,
-                                    validator: (v) => Validators.name(v,
-                                        fieldName: 'Nama lengkap'),
-                                  ),
-                                _field(
-                                  label: 'NOMOR WHATSAPP',
-                                  controller: phone,
-                                  icon: Icons.phone_outlined,
-                                  keyboardType: TextInputType.phone,
-                                  hint: 'Nomor WhatsApp Anda',
-                                  inputFormatters: Validators.digitsOnly,
-                                  validator: (v) => Validators.phone(v),
-                                ),
-                                if (!isForgotStep)
-                                  _field(
-                                    label: register ? 'KATA SANDI' : 'PASSWORD',
-                                    controller: pass,
-                                    icon: Icons.lock_outline,
-                                    obscure: true,
-                                    hint: 'Kata Sandi Anda',
-                                    validator: (v) => Validators.password(
-                                      v,
-                                      fieldName:
-                                          register ? 'Kata sandi' : 'Password',
-                                      minLength: register ? 6 : 0,
-                                    ),
-                                  ),
-                                if (!register && !isForgotStep)
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: TextButton(
-                                      onPressed: busy
-                                          ? null
-                                          : () {
-                                              pass.clear();
-                                              _viewModel
-                                                  .enterForgotPasswordMode();
-                                            },
-                                      child: const Text(
-                                        'Lupa Password?',
-                                        style: TextStyle(
-                                            color: gold,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-
-                              if (error != null)
-                                Container(
-                                  width: double.infinity,
-                                  margin: const EdgeInsets.only(bottom: 12),
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        Colors.redAccent.withValues(alpha: 0.10),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                        color: Colors.redAccent
-                                            .withValues(alpha: 0.30)),
-                                  ),
-                                  child: Text(error,
-                                      style: const TextStyle(
-                                          color: Colors.redAccent,
-                                          fontSize: 12)),
-                                ),
-
-                              const SizedBox(height: 8),
-
-                              SizedBox(
-                                width: double.infinity,
-                                child: AnimatedPressWrapper(
-                                  enabled: !busy,
-                                  child: ElevatedButton(
-                                    onPressed: busy
-                                        ? null
-                                        : (isOtpStep ? verifyAndSubmit : submit),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: green,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 14),
-                                      shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(14)),
-                                    ),
-                                    child: AnimatedSwitcher(
-                                      duration:
-                                          const Duration(milliseconds: 180),
-                                      child: Row(
-                                        key: ValueKey<String>(
-                                            '$busy-$isOtpStep-$isForgotStep-$register'),
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          if (busy) ...[
-                                            const SizedBox(
-                                              width: 16,
-                                              height: 16,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 10),
-                                          ],
-                                          Text(
-                                            busy
-                                                ? 'Memproses...'
-                                                : isOtpStep
-                                                    ? (isForgotStep
-                                                        ? 'Reset Password'
-                                                        : 'Verifikasi & Daftar')
-                                                    : (!register
-                                                        ? 'Masuk Sekarang'
-                                                        : 'Kirim Kode OTP'),
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15),
-                                          ),
-                                          if (!busy) ...[
-                                            const SizedBox(width: 8),
-                                            const Text('→',
-                                                style: TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 16)),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                      );
+                    },
+                    child: _buildFormFields(
+                      busy: busy,
+                      isOtpStep: isOtpStep,
+                      isForgotStep: isForgotStep,
+                      register: register,
                     ),
                   ),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    child: error != null
+                        ? _AuthErrorBanner(
+                            key: ValueKey<String>(error),
+                            message: error,
+                            onDismiss: _viewModel.clearError,
+                          )
+                        : const SizedBox.shrink(
+                            key: ValueKey('no-auth-error'),
+                          ),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildPrimaryActionButton(
+                    busy: busy,
+                    isOtpStep: isOtpStep,
+                    isForgotStep: isForgotStep,
+                    register: register,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFormFields({
+    required bool busy,
+    required bool isOtpStep,
+    required bool isForgotStep,
+    required bool register,
+  }) {
+    final String formKey = isOtpStep
+        ? 'otp-$isForgotStep'
+        : isForgotStep
+            ? 'forgot-phone'
+            : (register ? 'register-form' : 'login-form');
+
+    return Column(
+      key: ValueKey<String>(formKey),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isOtpStep) ...[
+          _field(
+            label: 'KODE OTP (4 DIGIT)',
+            controller: otpCode,
+            focusNode: _otpFocus,
+            textInputAction:
+                isForgotStep ? TextInputAction.next : TextInputAction.done,
+            onFieldSubmitted: (_) {
+              if (isForgotStep) {
+                _newPassFocus.requestFocus();
+              } else if (!busy) {
+                verifyAndSubmit();
+              }
+            },
+            icon: Icons.lock_clock_outlined,
+            keyboardType: TextInputType.number,
+            hint: 'Masukkan kode OTP',
+            inputFormatters: [
+              ...Validators.digitsOnly,
+              LengthLimitingTextInputFormatter(4)
+            ],
+            validator: (v) => Validators.otp(v, length: 4),
+          ),
+          if (isForgotStep) ...[
+            _field(
+              label: 'KATA SANDI BARU',
+              controller: newPass,
+              focusNode: _newPassFocus,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) {
+                if (!busy) verifyAndSubmit();
+              },
+              icon: Icons.lock_reset,
+              obscure: _obscureNewPassword,
+              onToggleObscure: () => setState(() {
+                _obscureNewPassword = !_obscureNewPassword;
+              }),
+              hint: 'Password baru (min. 6 karakter)',
+              validator: (v) => Validators.password(v,
+                  fieldName: 'Kata sandi baru', minLength: 6),
+            ),
+            _PasswordStrengthIndicator(
+              controller: newPass,
+            ),
+          ],
+        ] else ...[
+          if (register)
+            _field(
+              label: 'NAMA LENGKAP',
+              controller: name,
+              focusNode: _nameFocus,
+              textInputAction: TextInputAction.next,
+              onFieldSubmitted: (_) => _phoneFocus.requestFocus(),
+              icon: Icons.person_outline,
+              hint: 'Contoh: Budi Santoso',
+              helperText: '3–50 karakter huruf untuk identitas pesanan',
+              keyboardType: TextInputType.name,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [
+                AutofillHints.name,
+              ],
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(50),
+              ],
+              validator: (v) => Validators.name(v, fieldName: 'Nama lengkap'),
+            ),
+          _field(
+            label: 'NOMOR WHATSAPP',
+            controller: phone,
+            focusNode: _phoneFocus,
+            textInputAction:
+                isForgotStep ? TextInputAction.done : TextInputAction.next,
+            onFieldSubmitted: (_) {
+              if (isForgotStep) {
+                if (!busy) submit();
+              } else {
+                _passFocus.requestFocus();
+              }
+            },
+            icon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
+            hint: '0812-3456-7890',
+            helperText: 'Gunakan awalan 08 atau +62 (9–15 digit)',
+            autofillHints: const [
+              AutofillHints.telephoneNumber,
+            ],
+            inputFormatters: Validators.whatsappPhone,
+            validator: (v) => Validators.phone(v),
+          ),
+          if (!isForgotStep) ...[
+            _field(
+              label: register ? 'KATA SANDI' : 'PASSWORD',
+              controller: pass,
+              focusNode: _passFocus,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) {
+                if (!busy) submit();
+              },
+              icon: Icons.lock_outline,
+              obscure: _obscurePassword,
+              onToggleObscure: () => setState(() {
+                _obscurePassword = !_obscurePassword;
+              }),
+              autofillHints: [
+                register ? AutofillHints.newPassword : AutofillHints.password,
+              ],
+              hint: 'Kata Sandi Anda',
+              validator: (v) => Validators.password(
+                v,
+                fieldName: register ? 'Kata sandi' : 'Password',
+                minLength: register ? 6 : 0,
+              ),
+            ),
+            if (register)
+              _PasswordStrengthIndicator(
+                controller: pass,
+              ),
+          ],
+          if (!register && !isForgotStep)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: busy
+                    ? null
+                    : () {
+                        pass.clear();
+                        _viewModel.enterForgotPasswordMode();
+                      },
+                child: const Text(
+                  'Lupa Password?',
+                  style: TextStyle(
+                      color: gold, fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildPrimaryActionButton({
+    required bool busy,
+    required bool isOtpStep,
+    required bool isForgotStep,
+    required bool register,
+  }) {
+    final String idleLabel = isOtpStep
+        ? (isForgotStep ? 'Reset Password' : 'Verifikasi & Daftar')
+        : (isForgotStep || register)
+            ? 'Kirim Kode OTP'
+            : 'Masuk Sekarang';
+    final String loadingLabel = isOtpStep
+        ? (isForgotStep
+            ? 'Menyimpan Kata Sandi...'
+            : 'Memverifikasi & Mendaftar...')
+        : isForgotStep
+            ? 'Mengirim OTP Pemulihan...'
+            : (register ? 'Mengirim Kode OTP...' : 'Memverifikasi Akun...');
+    final String? busyHint = busy
+        ? (isOtpStep
+            ? 'Memvalidasi kode OTP dengan server Puthu Lanang...'
+            : register
+                ? 'Menghubungkan ke layanan WhatsApp OTP...'
+                : isForgotStep
+                    ? 'Mengirim kode verifikasi ke WhatsApp Anda...'
+                    : null)
+        : null;
+    final String activeLabel = busy ? loadingLabel : idleLabel;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          button: true,
+          enabled: !busy,
+          label: activeLabel,
+          child: SizedBox(
+            width: double.infinity,
+            child: AnimatedPressWrapper(
+              enabled: !busy,
+              child: ElevatedButton(
+                onPressed: busy ? null : (isOtpStep ? verifyAndSubmit : submit),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: green,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: green.withValues(alpha: 0.58),
+                  disabledForegroundColor: Colors.white.withValues(alpha: 0.92),
+                  minimumSize: const Size.fromHeight(50),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  elevation: busy ? 0 : 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: Row(
+                    key: ValueKey<String>(
+                        '$busy-$isOtpStep-$isForgotStep-$register'),
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (busy) ...[
+                        const SizedBox(
+                          width: 17,
+                          height: 17,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Flexible(
+                        child: Text(
+                          activeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                      if (!busy) ...[
+                        const SizedBox(width: 8),
+                        const Icon(Icons.arrow_forward_rounded, size: 18),
+                      ],
                     ],
                   ),
                 ),
               ),
             ),
           ),
-        );
-      },
+        ),
+        if (busyHint != null) ...[
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.sync_rounded, color: gold, size: 14),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  busyHint,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: muted,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 
@@ -581,8 +883,15 @@ class _AuthViewState extends State<AuthView> {
     required IconData icon,
     required FormFieldValidator<String> validator,
     bool obscure = false,
+    VoidCallback? onToggleObscure,
+    FocusNode? focusNode,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onFieldSubmitted,
     TextInputType? keyboardType,
     String? hint,
+    String? helperText,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    Iterable<String>? autofillHints,
     List<TextInputFormatter>? inputFormatters,
   }) {
     OutlineInputBorder outline(Color color, [double width = 1]) =>
@@ -605,8 +914,13 @@ class _AuthViewState extends State<AuthView> {
           const SizedBox(height: 6),
           TextFormField(
             controller: controller,
+            focusNode: focusNode,
             obscureText: obscure,
             keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            onFieldSubmitted: onFieldSubmitted,
+            textCapitalization: textCapitalization,
+            autofillHints: autofillHints,
             inputFormatters: inputFormatters,
             validator: validator,
             autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -614,7 +928,27 @@ class _AuthViewState extends State<AuthView> {
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: TextStyle(color: muted.withValues(alpha: 0.5)),
+              helperText: helperText,
+              helperStyle: TextStyle(
+                color: muted.withValues(alpha: 0.78),
+                fontSize: 11,
+              ),
               prefixIcon: Icon(icon, color: gold, size: 20),
+              suffixIcon: onToggleObscure != null
+                  ? IconButton(
+                      onPressed: onToggleObscure,
+                      tooltip: obscure
+                          ? 'Tampilkan kata sandi'
+                          : 'Sembunyikan kata sandi',
+                      icon: Icon(
+                        obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: muted,
+                        size: 20,
+                      ),
+                    )
+                  : null,
               filled: true,
               fillColor: brown,
               border: outline(border),
@@ -633,3 +967,173 @@ class _AuthViewState extends State<AuthView> {
   }
 }
 
+class _PasswordStrengthIndicator extends StatelessWidget {
+  final TextEditingController controller;
+
+  const _PasswordStrengthIndicator({required this.controller});
+
+  int _evaluateStrength(String value) {
+    final v = value.trim();
+    if (v.isEmpty) return 0;
+    int score = 0;
+    if (v.length >= 6) score++;
+    if (v.length >= 8) score++;
+    if (RegExp(r'[A-Za-z]').hasMatch(v) && RegExp(r'\d').hasMatch(v)) score++;
+    if (RegExp(r'[A-Z]').hasMatch(v) &&
+        RegExp(r'[!@#$%^&*(),.?":{}|<>_\-]').hasMatch(v)) {
+      score++;
+    }
+    return score.clamp(1, 4);
+  }
+
+  (String, Color) _levelInfo(int score) {
+    switch (score) {
+      case 1:
+        return ('Lemah • Gunakan min. 6 karakter & angka', Colors.redAccent);
+      case 2:
+        return ('Cukup • Tambahkan angka atau huruf besar', gold);
+      case 3:
+        return ('Kuat • Kata sandi aman', const Color(0xFF66BB6A));
+      case 4:
+        return ('Sangat Kuat • Perlindungan optimal', green);
+      default:
+        return (
+          'Minimal 6 karakter (kombinasi huruf & angka disarankan)',
+          muted
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        final score = _evaluateStrength(value.text);
+        final (label, color) = _levelInfo(score);
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: List.generate(4, (index) {
+                  final active = score > index;
+                  return Expanded(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      height: 4,
+                      margin: EdgeInsets.only(right: index < 3 ? 6 : 0),
+                      decoration: BoxDecoration(
+                        color: active ? color : border.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: score == 0 ? muted : color,
+                  fontSize: 11,
+                  fontWeight: score == 0 ? FontWeight.normal : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _AuthErrorBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback onDismiss;
+
+  const _AuthErrorBanner({
+    super.key,
+    required this.message,
+    required this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      label: 'Kesalahan autentikasi: $message',
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF3A1A18),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: const Color(0xFFFF8A80).withValues(alpha: 0.45),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              margin: const EdgeInsets.only(top: 1),
+              decoration: BoxDecoration(
+                color: Colors.redAccent.withValues(alpha: 0.18),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.error_outline_rounded,
+                color: Color(0xFFFF8A80),
+                size: 16,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Gagal Memproses Permintaan',
+                    style: TextStyle(
+                      color: Color(0xFFFFB4AB),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    message,
+                    style: const TextStyle(
+                      color: Color(0xFFFFDAD6),
+                      fontSize: 12,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: onDismiss,
+              tooltip: 'Tutup pesan kesalahan',
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: EdgeInsets.zero,
+              icon: const Icon(
+                Icons.close_rounded,
+                color: Color(0xFFFFB4AB),
+                size: 18,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

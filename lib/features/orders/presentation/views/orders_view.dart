@@ -92,7 +92,8 @@ class _OrdersViewState extends State<OrdersView> {
       ),
       child: Text(
         label,
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
+        style:
+            TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -172,10 +173,12 @@ class _OrdersViewState extends State<OrdersView> {
           decoration: InputDecoration(
             hintText: 'Cari ID pesanan (ORD-...), menu, atau status...',
             hintStyle: const TextStyle(color: muted, fontSize: 12),
-            prefixIcon: const Icon(Icons.search_rounded, color: muted, size: 18),
+            prefixIcon:
+                const Icon(Icons.search_rounded, color: muted, size: 18),
             suffixIcon: _viewModel.searchQuery.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(Icons.close_rounded, color: muted, size: 16),
+                    icon:
+                        const Icon(Icons.close_rounded, color: muted, size: 16),
                     onPressed: () {
                       _searchController.clear();
                       _viewModel.setSearchQuery('');
@@ -363,9 +366,10 @@ class _OrdersViewState extends State<OrdersView> {
     final paymentMethod =
         (order['payment_method'] ?? 'cash').toString().toUpperCase();
     final paymentStatus = (order['payment_status'] ?? 'pending').toString();
-    final snapRedirectUrl =
-        (order['snap_redirect_url'] ?? order['payment_url'])?.toString().trim() ??
-            '';
+    final snapRedirectUrl = (order['snap_redirect_url'] ?? order['payment_url'])
+            ?.toString()
+            .trim() ??
+        '';
     final canResumeMidtrans = paymentMethod != 'CASH' &&
         (rawStatus == 'menunggu pembayaran' ||
             paymentStatus.toLowerCase() == 'pending') &&
@@ -376,17 +380,53 @@ class _OrdersViewState extends State<OrdersView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  antrean != null ? '$orderId • Antrean #$antrean' : orderId,
-                  style: const TextStyle(
-                      color: gold, fontWeight: FontWeight.w900, fontSize: 13),
+          Semantics(
+            label: 'Pesanan $orderId',
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Pesanan',
+                        style: TextStyle(color: muted, fontSize: 9),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        orderId,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: gold,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              _buildStatusBadge(order['status']),
-            ],
+                if (antrean != null) ...[
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: gold.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Antrean #$antrean',
+                      style: const TextStyle(
+                          color: gold,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                _buildStatusBadge(order['status']),
+              ],
+            ),
           ),
           const SizedBox(height: 2),
           Text(_formatDateTime(order['created_at']),
@@ -575,4 +615,3 @@ class _OrdersViewState extends State<OrdersView> {
     );
   }
 }
-
