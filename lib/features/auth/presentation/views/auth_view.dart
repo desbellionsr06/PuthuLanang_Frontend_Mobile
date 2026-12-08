@@ -437,8 +437,18 @@ class _AuthViewState extends State<AuthView> {
                                         label: 'NAMA LENGKAP',
                                         controller: name,
                                         icon: Icons.person_outline,
-                                        hint: 'Nama Anda',
+                                        hint: 'Contoh: Budi Santoso',
+                                        helperText:
+                                            '3–50 karakter huruf untuk identitas pesanan',
                                         keyboardType: TextInputType.name,
+                                        textCapitalization:
+                                            TextCapitalization.words,
+                                        autofillHints: const [
+                                          AutofillHints.name,
+                                        ],
+                                        inputFormatters: [
+                                          LengthLimitingTextInputFormatter(50),
+                                        ],
                                         validator: (v) => Validators.name(v,
                                             fieldName: 'Nama lengkap'),
                                       ),
@@ -616,6 +626,7 @@ class _AuthViewState extends State<AuthView> {
     TextInputType? keyboardType,
     String? hint,
     String? helperText,
+    TextCapitalization textCapitalization = TextCapitalization.none,
     Iterable<String>? autofillHints,
     List<TextInputFormatter>? inputFormatters,
   }) {
@@ -641,6 +652,7 @@ class _AuthViewState extends State<AuthView> {
             controller: controller,
             obscureText: obscure,
             keyboardType: keyboardType,
+            textCapitalization: textCapitalization,
             autofillHints: autofillHints,
             inputFormatters: inputFormatters,
             validator: validator,
