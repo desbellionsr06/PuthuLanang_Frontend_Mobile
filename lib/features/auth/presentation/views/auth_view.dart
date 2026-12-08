@@ -415,166 +415,33 @@ class _AuthViewState extends State<AuthView> {
                                       ),
                                       const SizedBox(height: 20),
                                     ],
-                                    if (isOtpStep) ...[
-                                      _field(
-                                        label: 'KODE OTP (4 DIGIT)',
-                                        controller: otpCode,
-                                        focusNode: _otpFocus,
-                                        textInputAction: isForgotStep
-                                            ? TextInputAction.next
-                                            : TextInputAction.done,
-                                        onFieldSubmitted: (_) {
-                                          if (isForgotStep) {
-                                            _newPassFocus.requestFocus();
-                                          } else if (!busy) {
-                                            verifyAndSubmit();
-                                          }
-                                        },
-                                        icon: Icons.lock_clock_outlined,
-                                        keyboardType: TextInputType.number,
-                                        hint: 'Masukkan kode OTP',
-                                        inputFormatters: [
-                                          ...Validators.digitsOnly,
-                                          LengthLimitingTextInputFormatter(4)
-                                        ],
-                                        validator: (v) =>
-                                            Validators.otp(v, length: 4),
+                                    AnimatedSwitcher(
+                                      duration: MediaQuery.disableAnimationsOf(
+                                              context)
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 240),
+                                      switchInCurve: Curves.easeOutCubic,
+                                      switchOutCurve: Curves.easeInCubic,
+                                      transitionBuilder: (child, animation) {
+                                        final slide = Tween<Offset>(
+                                          begin: const Offset(0.03, 0),
+                                          end: Offset.zero,
+                                        ).animate(animation);
+                                        return FadeTransition(
+                                          opacity: animation,
+                                          child: SlideTransition(
+                                            position: slide,
+                                            child: child,
+                                          ),
+                                        );
+                                      },
+                                      child: _buildFormFields(
+                                        busy: busy,
+                                        isOtpStep: isOtpStep,
+                                        isForgotStep: isForgotStep,
+                                        register: register,
                                       ),
-                                      if (isForgotStep) ...[
-                                        _field(
-                                          label: 'KATA SANDI BARU',
-                                          controller: newPass,
-                                          focusNode: _newPassFocus,
-                                          textInputAction: TextInputAction.done,
-                                          onFieldSubmitted: (_) {
-                                            if (!busy) verifyAndSubmit();
-                                          },
-                                          icon: Icons.lock_reset,
-                                          obscure: _obscureNewPassword,
-                                          onToggleObscure: () => setState(() {
-                                            _obscureNewPassword =
-                                                !_obscureNewPassword;
-                                          }),
-                                          hint:
-                                              'Password baru (min. 6 karakter)',
-                                          validator: (v) => Validators.password(
-                                              v,
-                                              fieldName: 'Kata sandi baru',
-                                              minLength: 6),
-                                        ),
-                                        _PasswordStrengthIndicator(
-                                          controller: newPass,
-                                        ),
-                                      ],
-                                    ] else ...[
-                                      if (register)
-                                        _field(
-                                          label: 'NAMA LENGKAP',
-                                          controller: name,
-                                          focusNode: _nameFocus,
-                                          textInputAction: TextInputAction.next,
-                                          onFieldSubmitted: (_) =>
-                                              _phoneFocus.requestFocus(),
-                                          icon: Icons.person_outline,
-                                          hint: 'Contoh: Budi Santoso',
-                                          helperText:
-                                              '3–50 karakter huruf untuk identitas pesanan',
-                                          keyboardType: TextInputType.name,
-                                          textCapitalization:
-                                              TextCapitalization.words,
-                                          autofillHints: const [
-                                            AutofillHints.name,
-                                          ],
-                                          inputFormatters: [
-                                            LengthLimitingTextInputFormatter(
-                                                50),
-                                          ],
-                                          validator: (v) => Validators.name(v,
-                                              fieldName: 'Nama lengkap'),
-                                        ),
-                                      _field(
-                                        label: 'NOMOR WHATSAPP',
-                                        controller: phone,
-                                        focusNode: _phoneFocus,
-                                        textInputAction: isForgotStep
-                                            ? TextInputAction.done
-                                            : TextInputAction.next,
-                                        onFieldSubmitted: (_) {
-                                          if (isForgotStep) {
-                                            if (!busy) submit();
-                                          } else {
-                                            _passFocus.requestFocus();
-                                          }
-                                        },
-                                        icon: Icons.phone_outlined,
-                                        keyboardType: TextInputType.phone,
-                                        hint: '0812-3456-7890',
-                                        helperText:
-                                            'Gunakan awalan 08 atau +62 (9–15 digit)',
-                                        autofillHints: const [
-                                          AutofillHints.telephoneNumber,
-                                        ],
-                                        inputFormatters:
-                                            Validators.whatsappPhone,
-                                        validator: (v) => Validators.phone(v),
-                                      ),
-                                      if (!isForgotStep) ...[
-                                        _field(
-                                          label: register
-                                              ? 'KATA SANDI'
-                                              : 'PASSWORD',
-                                          controller: pass,
-                                          focusNode: _passFocus,
-                                          textInputAction: TextInputAction.done,
-                                          onFieldSubmitted: (_) {
-                                            if (!busy) submit();
-                                          },
-                                          icon: Icons.lock_outline,
-                                          obscure: _obscurePassword,
-                                          onToggleObscure: () => setState(() {
-                                            _obscurePassword =
-                                                !_obscurePassword;
-                                          }),
-                                          autofillHints: [
-                                            register
-                                                ? AutofillHints.newPassword
-                                                : AutofillHints.password,
-                                          ],
-                                          hint: 'Kata Sandi Anda',
-                                          validator: (v) => Validators.password(
-                                            v,
-                                            fieldName: register
-                                                ? 'Kata sandi'
-                                                : 'Password',
-                                            minLength: register ? 6 : 0,
-                                          ),
-                                        ),
-                                        if (register)
-                                          _PasswordStrengthIndicator(
-                                            controller: pass,
-                                          ),
-                                      ],
-                                      if (!register && !isForgotStep)
-                                        Align(
-                                          alignment: Alignment.centerRight,
-                                          child: TextButton(
-                                            onPressed: busy
-                                                ? null
-                                                : () {
-                                                    pass.clear();
-                                                    _viewModel
-                                                        .enterForgotPasswordMode();
-                                                  },
-                                            child: const Text(
-                                              'Lupa Password?',
-                                              style: TextStyle(
-                                                  color: gold,
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.bold),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
+                                    ),
                                     AnimatedSwitcher(
                                       duration:
                                           const Duration(milliseconds: 220),
@@ -612,6 +479,162 @@ class _AuthViewState extends State<AuthView> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildFormFields({
+    required bool busy,
+    required bool isOtpStep,
+    required bool isForgotStep,
+    required bool register,
+  }) {
+    final String formKey = isOtpStep
+        ? 'otp-$isForgotStep'
+        : isForgotStep
+            ? 'forgot-phone'
+            : (register ? 'register-form' : 'login-form');
+
+    return Column(
+      key: ValueKey<String>(formKey),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isOtpStep) ...[
+          _field(
+            label: 'KODE OTP (4 DIGIT)',
+            controller: otpCode,
+            focusNode: _otpFocus,
+            textInputAction:
+                isForgotStep ? TextInputAction.next : TextInputAction.done,
+            onFieldSubmitted: (_) {
+              if (isForgotStep) {
+                _newPassFocus.requestFocus();
+              } else if (!busy) {
+                verifyAndSubmit();
+              }
+            },
+            icon: Icons.lock_clock_outlined,
+            keyboardType: TextInputType.number,
+            hint: 'Masukkan kode OTP',
+            inputFormatters: [
+              ...Validators.digitsOnly,
+              LengthLimitingTextInputFormatter(4)
+            ],
+            validator: (v) => Validators.otp(v, length: 4),
+          ),
+          if (isForgotStep) ...[
+            _field(
+              label: 'KATA SANDI BARU',
+              controller: newPass,
+              focusNode: _newPassFocus,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) {
+                if (!busy) verifyAndSubmit();
+              },
+              icon: Icons.lock_reset,
+              obscure: _obscureNewPassword,
+              onToggleObscure: () => setState(() {
+                _obscureNewPassword = !_obscureNewPassword;
+              }),
+              hint: 'Password baru (min. 6 karakter)',
+              validator: (v) => Validators.password(v,
+                  fieldName: 'Kata sandi baru', minLength: 6),
+            ),
+            _PasswordStrengthIndicator(
+              controller: newPass,
+            ),
+          ],
+        ] else ...[
+          if (register)
+            _field(
+              label: 'NAMA LENGKAP',
+              controller: name,
+              focusNode: _nameFocus,
+              textInputAction: TextInputAction.next,
+              onFieldSubmitted: (_) => _phoneFocus.requestFocus(),
+              icon: Icons.person_outline,
+              hint: 'Contoh: Budi Santoso',
+              helperText: '3–50 karakter huruf untuk identitas pesanan',
+              keyboardType: TextInputType.name,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [
+                AutofillHints.name,
+              ],
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(50),
+              ],
+              validator: (v) => Validators.name(v, fieldName: 'Nama lengkap'),
+            ),
+          _field(
+            label: 'NOMOR WHATSAPP',
+            controller: phone,
+            focusNode: _phoneFocus,
+            textInputAction:
+                isForgotStep ? TextInputAction.done : TextInputAction.next,
+            onFieldSubmitted: (_) {
+              if (isForgotStep) {
+                if (!busy) submit();
+              } else {
+                _passFocus.requestFocus();
+              }
+            },
+            icon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
+            hint: '0812-3456-7890',
+            helperText: 'Gunakan awalan 08 atau +62 (9–15 digit)',
+            autofillHints: const [
+              AutofillHints.telephoneNumber,
+            ],
+            inputFormatters: Validators.whatsappPhone,
+            validator: (v) => Validators.phone(v),
+          ),
+          if (!isForgotStep) ...[
+            _field(
+              label: register ? 'KATA SANDI' : 'PASSWORD',
+              controller: pass,
+              focusNode: _passFocus,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) {
+                if (!busy) submit();
+              },
+              icon: Icons.lock_outline,
+              obscure: _obscurePassword,
+              onToggleObscure: () => setState(() {
+                _obscurePassword = !_obscurePassword;
+              }),
+              autofillHints: [
+                register ? AutofillHints.newPassword : AutofillHints.password,
+              ],
+              hint: 'Kata Sandi Anda',
+              validator: (v) => Validators.password(
+                v,
+                fieldName: register ? 'Kata sandi' : 'Password',
+                minLength: register ? 6 : 0,
+              ),
+            ),
+            if (register)
+              _PasswordStrengthIndicator(
+                controller: pass,
+              ),
+          ],
+          if (!register && !isForgotStep)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: busy
+                    ? null
+                    : () {
+                        pass.clear();
+                        _viewModel.enterForgotPasswordMode();
+                      },
+                child: const Text(
+                  'Lupa Password?',
+                  style: TextStyle(
+                      color: gold, fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+        ],
+      ],
     );
   }
 
