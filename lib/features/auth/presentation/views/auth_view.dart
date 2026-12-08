@@ -33,6 +33,9 @@ class _AuthViewState extends State<AuthView> {
   final TextEditingController newPass = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
+  bool _obscurePassword = true;
+  bool _obscureNewPassword = true;
+
   @override
   void initState() {
     super.initState();
@@ -134,6 +137,10 @@ class _AuthViewState extends State<AuthView> {
     pass.clear();
     otpCode.clear();
     newPass.clear();
+    setState(() {
+      _obscurePassword = true;
+      _obscureNewPassword = true;
+    });
     _formKey.currentState?.reset();
   }
 
@@ -391,179 +398,189 @@ class _AuthViewState extends State<AuthView> {
                                     ),
                                     const SizedBox(height: 20),
                                   ],
-
-                              if (isOtpStep) ...[
-                                _field(
-                                  label: 'KODE OTP (4 DIGIT)',
-                                  controller: otpCode,
-                                  icon: Icons.lock_clock_outlined,
-                                  keyboardType: TextInputType.number,
-                                  hint: 'Masukkan kode OTP',
-                                  inputFormatters: [
-                                    ...Validators.digitsOnly,
-                                    LengthLimitingTextInputFormatter(4)
-                                  ],
-                                  validator: (v) =>
-                                      Validators.otp(v, length: 4),
-                                ),
-                                if (isForgotStep)
-                                  _field(
-                                    label: 'KATA SANDI BARU',
-                                    controller: newPass,
-                                    icon: Icons.lock_reset,
-                                    obscure: true,
-                                    hint: 'Password baru (min. 6 karakter)',
-                                    validator: (v) => Validators.password(v,
-                                        fieldName: 'Kata sandi baru',
-                                        minLength: 6),
-                                  ),
-                              ] else ...[
-                                if (register)
-                                  _field(
-                                    label: 'NAMA LENGKAP',
-                                    controller: name,
-                                    icon: Icons.person_outline,
-                                    hint: 'Nama Anda',
-                                    keyboardType: TextInputType.name,
-                                    validator: (v) => Validators.name(v,
-                                        fieldName: 'Nama lengkap'),
-                                  ),
-                                _field(
-                                  label: 'NOMOR WHATSAPP',
-                                  controller: phone,
-                                  icon: Icons.phone_outlined,
-                                  keyboardType: TextInputType.phone,
-                                  hint: 'Nomor WhatsApp Anda',
-                                  inputFormatters: Validators.digitsOnly,
-                                  validator: (v) => Validators.phone(v),
-                                ),
-                                if (!isForgotStep)
-                                  _field(
-                                    label: register ? 'KATA SANDI' : 'PASSWORD',
-                                    controller: pass,
-                                    icon: Icons.lock_outline,
-                                    obscure: true,
-                                    hint: 'Kata Sandi Anda',
-                                    validator: (v) => Validators.password(
-                                      v,
-                                      fieldName:
-                                          register ? 'Kata sandi' : 'Password',
-                                      minLength: register ? 6 : 0,
+                                  if (isOtpStep) ...[
+                                    _field(
+                                      label: 'KODE OTP (4 DIGIT)',
+                                      controller: otpCode,
+                                      icon: Icons.lock_clock_outlined,
+                                      keyboardType: TextInputType.number,
+                                      hint: 'Masukkan kode OTP',
+                                      inputFormatters: [
+                                        ...Validators.digitsOnly,
+                                        LengthLimitingTextInputFormatter(4)
+                                      ],
+                                      validator: (v) =>
+                                          Validators.otp(v, length: 4),
                                     ),
-                                  ),
-                                if (!register && !isForgotStep)
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: TextButton(
-                                      onPressed: busy
-                                          ? null
-                                          : () {
-                                              pass.clear();
-                                              _viewModel
-                                                  .enterForgotPasswordMode();
-                                            },
-                                      child: const Text(
-                                        'Lupa Password?',
-                                        style: TextStyle(
-                                            color: gold,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold),
+                                    if (isForgotStep)
+                                      _field(
+                                        label: 'KATA SANDI BARU',
+                                        controller: newPass,
+                                        icon: Icons.lock_reset,
+                                        obscure: _obscureNewPassword,
+                                        onToggleObscure: () => setState(() {
+                                          _obscureNewPassword =
+                                              !_obscureNewPassword;
+                                        }),
+                                        hint: 'Password baru (min. 6 karakter)',
+                                        validator: (v) => Validators.password(v,
+                                            fieldName: 'Kata sandi baru',
+                                            minLength: 6),
                                       ),
+                                  ] else ...[
+                                    if (register)
+                                      _field(
+                                        label: 'NAMA LENGKAP',
+                                        controller: name,
+                                        icon: Icons.person_outline,
+                                        hint: 'Nama Anda',
+                                        keyboardType: TextInputType.name,
+                                        validator: (v) => Validators.name(v,
+                                            fieldName: 'Nama lengkap'),
+                                      ),
+                                    _field(
+                                      label: 'NOMOR WHATSAPP',
+                                      controller: phone,
+                                      icon: Icons.phone_outlined,
+                                      keyboardType: TextInputType.phone,
+                                      hint: 'Nomor WhatsApp Anda',
+                                      inputFormatters: Validators.digitsOnly,
+                                      validator: (v) => Validators.phone(v),
                                     ),
-                                  ),
-                              ],
-
-                              if (error != null)
-                                Container(
-                                  width: double.infinity,
-                                  margin: const EdgeInsets.only(bottom: 12),
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        Colors.redAccent.withValues(alpha: 0.10),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                        color: Colors.redAccent
-                                            .withValues(alpha: 0.30)),
-                                  ),
-                                  child: Text(error,
-                                      style: const TextStyle(
-                                          color: Colors.redAccent,
-                                          fontSize: 12)),
-                                ),
-
-                              const SizedBox(height: 8),
-
-                              SizedBox(
-                                width: double.infinity,
-                                child: AnimatedPressWrapper(
-                                  enabled: !busy,
-                                  child: ElevatedButton(
-                                    onPressed: busy
-                                        ? null
-                                        : (isOtpStep ? verifyAndSubmit : submit),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: green,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 14),
-                                      shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(14)),
-                                    ),
-                                    child: AnimatedSwitcher(
-                                      duration:
-                                          const Duration(milliseconds: 180),
-                                      child: Row(
-                                        key: ValueKey<String>(
-                                            '$busy-$isOtpStep-$isForgotStep-$register'),
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          if (busy) ...[
-                                            const SizedBox(
-                                              width: 16,
-                                              height: 16,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 10),
-                                          ],
-                                          Text(
-                                            busy
-                                                ? 'Memproses...'
-                                                : isOtpStep
-                                                    ? (isForgotStep
-                                                        ? 'Reset Password'
-                                                        : 'Verifikasi & Daftar')
-                                                    : (!register
-                                                        ? 'Masuk Sekarang'
-                                                        : 'Kirim Kode OTP'),
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 15),
+                                    if (!isForgotStep)
+                                      _field(
+                                        label: register
+                                            ? 'KATA SANDI'
+                                            : 'PASSWORD',
+                                        controller: pass,
+                                        icon: Icons.lock_outline,
+                                        obscure: _obscurePassword,
+                                        onToggleObscure: () => setState(() {
+                                          _obscurePassword = !_obscurePassword;
+                                        }),
+                                        hint: 'Kata Sandi Anda',
+                                        validator: (v) => Validators.password(
+                                          v,
+                                          fieldName: register
+                                              ? 'Kata sandi'
+                                              : 'Password',
+                                          minLength: register ? 6 : 0,
+                                        ),
+                                      ),
+                                    if (!register && !isForgotStep)
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: TextButton(
+                                          onPressed: busy
+                                              ? null
+                                              : () {
+                                                  pass.clear();
+                                                  _viewModel
+                                                      .enterForgotPasswordMode();
+                                                },
+                                          child: const Text(
+                                            'Lupa Password?',
+                                            style: TextStyle(
+                                                color: gold,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.bold),
                                           ),
-                                          if (!busy) ...[
-                                            const SizedBox(width: 8),
-                                            const Text('→',
-                                                style: TextStyle(
+                                        ),
+                                      ),
+                                  ],
+                                  if (error != null)
+                                    Container(
+                                      width: double.infinity,
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.redAccent
+                                            .withValues(alpha: 0.10),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                            color: Colors.redAccent
+                                                .withValues(alpha: 0.30)),
+                                      ),
+                                      child: Text(error,
+                                          style: const TextStyle(
+                                              color: Colors.redAccent,
+                                              fontSize: 12)),
+                                    ),
+                                  const SizedBox(height: 8),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: AnimatedPressWrapper(
+                                      enabled: !busy,
+                                      child: ElevatedButton(
+                                        onPressed: busy
+                                            ? null
+                                            : (isOtpStep
+                                                ? verifyAndSubmit
+                                                : submit),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: green,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(
+                                              vertical: 14),
+                                          shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(14)),
+                                        ),
+                                        child: AnimatedSwitcher(
+                                          duration:
+                                              const Duration(milliseconds: 180),
+                                          child: Row(
+                                            key: ValueKey<String>(
+                                                '$busy-$isOtpStep-$isForgotStep-$register'),
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              if (busy) ...[
+                                                const SizedBox(
+                                                  width: 16,
+                                                  height: 16,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 10),
+                                              ],
+                                              Text(
+                                                busy
+                                                    ? 'Memproses...'
+                                                    : isOtpStep
+                                                        ? (isForgotStep
+                                                            ? 'Reset Password'
+                                                            : 'Verifikasi & Daftar')
+                                                        : (!register
+                                                            ? 'Masuk Sekarang'
+                                                            : 'Kirim Kode OTP'),
+                                                style: const TextStyle(
                                                     fontWeight: FontWeight.bold,
-                                                    fontSize: 16)),
-                                          ],
-                                        ],
+                                                    fontSize: 15),
+                                              ),
+                                              if (!busy) ...[
+                                                const SizedBox(width: 8),
+                                                const Text('→',
+                                                    style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        fontSize: 16)),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
                     ],
                   ),
                 ),
@@ -581,6 +598,7 @@ class _AuthViewState extends State<AuthView> {
     required IconData icon,
     required FormFieldValidator<String> validator,
     bool obscure = false,
+    VoidCallback? onToggleObscure,
     TextInputType? keyboardType,
     String? hint,
     List<TextInputFormatter>? inputFormatters,
@@ -615,6 +633,21 @@ class _AuthViewState extends State<AuthView> {
               hintText: hint,
               hintStyle: TextStyle(color: muted.withValues(alpha: 0.5)),
               prefixIcon: Icon(icon, color: gold, size: 20),
+              suffixIcon: onToggleObscure != null
+                  ? IconButton(
+                      onPressed: onToggleObscure,
+                      tooltip: obscure
+                          ? 'Tampilkan kata sandi'
+                          : 'Sembunyikan kata sandi',
+                      icon: Icon(
+                        obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: muted,
+                        size: 20,
+                      ),
+                    )
+                  : null,
               filled: true,
               fillColor: brown,
               border: outline(border),
@@ -632,4 +665,3 @@ class _AuthViewState extends State<AuthView> {
     );
   }
 }
-
