@@ -447,8 +447,13 @@ class _AuthViewState extends State<AuthView> {
                                       controller: phone,
                                       icon: Icons.phone_outlined,
                                       keyboardType: TextInputType.phone,
-                                      hint: 'Nomor WhatsApp Anda',
-                                      inputFormatters: Validators.digitsOnly,
+                                      hint: '0812-3456-7890',
+                                      helperText:
+                                          'Gunakan awalan 08 atau +62 (9–15 digit)',
+                                      autofillHints: const [
+                                        AutofillHints.telephoneNumber,
+                                      ],
+                                      inputFormatters: Validators.whatsappPhone,
                                       validator: (v) => Validators.phone(v),
                                     ),
                                     if (!isForgotStep) ...[
@@ -610,6 +615,8 @@ class _AuthViewState extends State<AuthView> {
     VoidCallback? onToggleObscure,
     TextInputType? keyboardType,
     String? hint,
+    String? helperText,
+    Iterable<String>? autofillHints,
     List<TextInputFormatter>? inputFormatters,
   }) {
     OutlineInputBorder outline(Color color, [double width = 1]) =>
@@ -634,6 +641,7 @@ class _AuthViewState extends State<AuthView> {
             controller: controller,
             obscureText: obscure,
             keyboardType: keyboardType,
+            autofillHints: autofillHints,
             inputFormatters: inputFormatters,
             validator: validator,
             autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -641,6 +649,11 @@ class _AuthViewState extends State<AuthView> {
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: TextStyle(color: muted.withValues(alpha: 0.5)),
+              helperText: helperText,
+              helperStyle: TextStyle(
+                color: muted.withValues(alpha: 0.78),
+                fontSize: 11,
+              ),
               prefixIcon: Icon(icon, color: gold, size: 20),
               suffixIcon: onToggleObscure != null
                   ? IconButton(

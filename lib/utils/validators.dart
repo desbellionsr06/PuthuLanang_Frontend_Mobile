@@ -10,6 +10,12 @@ class Validators {
     FilteringTextInputFormatter.digitsOnly,
   ];
 
+  /// Formatter nomor WhatsApp Indonesia (mengelompokkan digit `0812-3456-7890`,
+  /// membatasi maksimal 15 digit, dan menormalkan awalan `628` menjadi `08`).
+  static final List<TextInputFormatter> whatsappPhone = [
+    const IndonesianPhoneFormatter(),
+  ];
+
   static String? required(String? value, String fieldName) {
     if (value == null || value.trim().isEmpty) {
       return '$fieldName tidak boleh kosong';
@@ -99,5 +105,68 @@ class Validators {
       return '$fieldName maksimal $maxLength karakter';
     }
     return null;
+  }
+}
+
+/// Formatter input nomor WhatsApp Indonesia agar mudah dibaca (`0812-3456-7890`).
+class IndonesianPhoneFormatter extends TextInputFormatter {
+  final int maxDigits;
+
+  const IndonesianPhoneFormatter({this.maxDigits = 15});
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final raw = newValue.text;
+    final selectionEnd = newValue.selection.end.clamp(0, raw.length);
+
+    int digitsBeforeCursor = 0;
+    for (var i = 0; i < selectionEnd; i++) {
+      final code = raw.codeUnitAt(i);
+      if (code >= 48 && code <= 57) {
+        digitsBeforeCursor++;
+      }
+    }
+
+    var digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('628')) {
+      digits = '0${digits.substring(2)}';
+      if (digitsBeforeCursor >= 2) {
+        digitsBeforeCursor = (digitsBeforeCursor - 1).clamp(0, digits.length);
+      }
+    }
+
+    if (digits.length > maxDigits) {
+      digits = digits.substring(0, maxDigits);
+    }
+    digitsBeforeCursor = digitsBeforeCursor.clamp(0, digits.length);
+
+    final buffer = StringBuffer();
+    int targetCursorOffset = 0;
+    int digitCount = 0;
+
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && i % 4 == 0 && i <= 8) {
+        buffer.write('-');
+      }
+      if (digitCount == digitsBeforeCursor) {
+        targetCursorOffset = buffer.length;
+      }
+      buffer.write(digits[i]);
+      digitCount++;
+    }
+    if (digitCount == digitsBeforeCursor) {
+      targetCursorOffset = buffer.length;
+    }
+
+    final formatted = buffer.toString();
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(
+        offset: targetCursorOffset.clamp(0, formatted.length),
+      ),
+    );
   }
 }
