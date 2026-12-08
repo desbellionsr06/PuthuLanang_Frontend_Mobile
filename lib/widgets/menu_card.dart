@@ -120,10 +120,12 @@ class MenuCard extends StatelessWidget {
                             ? AnimatedPressWrapper(
                                 key: const ValueKey('add-btn'),
                                 child: ElevatedButton.icon(
-                                  onPressed: () {
-                                    HapticFeedback.lightImpact();
-                                    state.add(item);
-                                  },
+                                  onPressed: item.stock > 0
+                                      ? () {
+                                          HapticFeedback.lightImpact();
+                                          state.add(item);
+                                        }
+                                      : null,
                                   icon: const Icon(
                                     Icons.add,
                                     size: 14,
@@ -196,10 +198,12 @@ class MenuCard extends StatelessWidget {
                                   AnimatedPressWrapper(
                                     pressedScale: 0.90,
                                     child: IconButton(
-                                      onPressed: () {
-                                        HapticFeedback.lightImpact();
-                                        state.add(item);
-                                      },
+                                      onPressed: item.stock > 0
+                                          ? () {
+                                              HapticFeedback.lightImpact();
+                                              state.add(item);
+                                            }
+                                          : null,
                                       icon: const Icon(
                                         Icons.add,
                                         size: 15,
@@ -222,6 +226,52 @@ class MenuCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  Row(
+                    children: [
+                      Container(
+                        constraints: const BoxConstraints(maxWidth: 92),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: gold.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: gold.withValues(alpha: 0.28),
+                          ),
+                        ),
+                        child: Text(
+                          item.category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: gold,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Icon(
+                        item.stock > 0
+                            ? Icons.inventory_2_outlined
+                            : Icons.highlight_off_rounded,
+                        color: item.stock > 0 ? green : Colors.redAccent,
+                        size: 13,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        item.stock > 0 ? 'Tersedia' : 'Habis',
+                        style: TextStyle(
+                          color: item.stock > 0 ? green : Colors.redAccent,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
                 ],
               ),
             ),
