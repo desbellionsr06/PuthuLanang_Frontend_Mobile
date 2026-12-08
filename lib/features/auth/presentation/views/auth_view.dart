@@ -170,315 +170,436 @@ class _AuthViewState extends State<AuthView> {
         return Scaffold(
           backgroundColor: brown,
           body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // TOMBOL BACK & HEADER ATAS
-                      Row(
-                        children: [
-                          if (Navigator.of(context).canPop() ||
-                              isOtpStep ||
-                              isForgotStep) ...[
-                            Container(
-                              decoration: BoxDecoration(
-                                color: brown2,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: border),
-                              ),
-                              child: IconButton(
-                                icon: const Icon(Icons.arrow_back,
-                                    color: Colors.white, size: 20),
-                                onPressed: busy
-                                    ? null
-                                    : () {
-                                        if (isOtpStep || isForgotStep) {
-                                          _viewModel.exitSubStep();
-                                        } else if (Navigator.of(context)
-                                            .canPop()) {
-                                          Navigator.of(context).pop();
-                                        }
-                                      },
-                                tooltip: 'Kembali',
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                          ],
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: green,
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text('PL',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14)),
-                          ),
-                          const SizedBox(width: 10),
-                          const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Puthu Lanang',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14)),
-                              Text('Mobile Smart Takeaway App',
-                                  style: TextStyle(color: muted, fontSize: 10)),
-                            ],
-                          ),
-                        ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final isCompact = width < 360;
+                final isWide = width >= 760;
+                final outerPadding = isCompact ? 14.0 : (isWide ? 32.0 : 20.0);
+                final cardPadding = isCompact ? 14.0 : 18.0;
+
+                final headerBar = _buildHeaderBar(
+                  context,
+                  busy: busy,
+                  isOtpStep: isOtpStep,
+                  isForgotStep: isForgotStep,
+                  isCompact: isCompact,
+                );
+                final brandHero = _buildBrandHero(
+                  isForgotStep: isForgotStep,
+                  isOtpStep: isOtpStep,
+                  isCompact: isCompact,
+                  alignStart: isWide,
+                );
+                final formCard = _buildAuthFormCard(
+                  context,
+                  busy: busy,
+                  isOtpStep: isOtpStep,
+                  isForgotStep: isForgotStep,
+                  register: register,
+                  error: error,
+                  cardPadding: cardPadding,
+                );
+
+                return Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.all(outerPadding),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: isWide ? 880 : 420,
                       ),
-
-                      const SizedBox(height: 30),
-
-                      // LOGO TENGAH & JUDUL
-                      EntranceMotion(
-                        index: 0,
-                        child: Center(
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 64,
-                                height: 64,
-                                decoration: BoxDecoration(
-                                  color: green,
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: const Center(
-                                  child: Icon(Icons.local_fire_department,
-                                      color: brown, size: 34),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 220),
-                                child: Text(
-                                  isForgotStep
-                                      ? 'Pulihkan Password'
-                                      : (isOtpStep
-                                          ? 'Verifikasi WhatsApp'
-                                          : 'Puthu Lanang Malang'),
-                                  key: ValueKey<String>(
-                                      '$isForgotStep-$isOtpStep'),
-                                  style: const TextStyle(
-                                      color: cream,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w900),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                isForgotStep
-                                    ? 'Masukkan nomor WA untuk reset sandi'
-                                    : (isOtpStep
-                                        ? 'Masukkan 4 digit kode yang dikirim via WA'
-                                        : 'Pelanggan End-User Mobile App'),
-                                style: const TextStyle(
-                                    color: gold,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // KARTU UTAMA FORM
-                      EntranceMotion(
-                        index: 1,
-                        child: Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: brown2,
-                            border: Border.all(color: border),
-                            borderRadius: BorderRadius.circular(22),
-                          ),
-                          child: Form(
-                            key: _formKey,
-                            child: AutofillGroup(
-                              child: AnimatedSize(
-                                duration: const Duration(milliseconds: 240),
-                                curve: Curves.easeOutCubic,
-                                alignment: Alignment.topCenter,
-                                child: Column(
+                      child: isWide
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                headerBar,
+                                const SizedBox(height: 28),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    if (!isOtpStep && !isForgotStep) ...[
-                                      Container(
-                                        padding: const EdgeInsets.all(4),
-                                        decoration: BoxDecoration(
-                                          color: brown,
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          border: Border.all(color: border),
-                                        ),
-                                        child: Row(
+                                    Expanded(
+                                      flex: 5,
+                                      child: Padding(
+                                        padding:
+                                            const EdgeInsets.only(right: 28),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
-                                            Expanded(
-                                              child: AnimatedPressWrapper(
-                                                pressedScale: 0.97,
-                                                enabled: !busy,
-                                                onTap: busy
-                                                    ? null
-                                                    : () => switchMode(false),
-                                                child: AnimatedContainer(
-                                                  duration: const Duration(
-                                                      milliseconds: 220),
-                                                  curve: Curves.easeOutCubic,
-                                                  padding: const EdgeInsets
-                                                      .symmetric(vertical: 10),
-                                                  alignment: Alignment.center,
-                                                  decoration: BoxDecoration(
-                                                    color: !register
-                                                        ? green
-                                                        : Colors.transparent,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            10),
-                                                  ),
-                                                  child: FittedBox(
-                                                    fit: BoxFit.scaleDown,
-                                                    child: Padding(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: 4),
-                                                      child: Text(
-                                                        'Masuk Akun',
-                                                        style: TextStyle(
-                                                            color: !register
-                                                                ? Colors.white
-                                                                : muted,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontSize: 13),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            Expanded(
-                                              child: AnimatedPressWrapper(
-                                                pressedScale: 0.97,
-                                                enabled: !busy,
-                                                onTap: busy
-                                                    ? null
-                                                    : () => switchMode(true),
-                                                child: AnimatedContainer(
-                                                  duration: const Duration(
-                                                      milliseconds: 220),
-                                                  curve: Curves.easeOutCubic,
-                                                  padding: const EdgeInsets
-                                                      .symmetric(vertical: 10),
-                                                  alignment: Alignment.center,
-                                                  decoration: BoxDecoration(
-                                                    color: register
-                                                        ? green
-                                                        : Colors.transparent,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            10),
-                                                  ),
-                                                  child: FittedBox(
-                                                    fit: BoxFit.scaleDown,
-                                                    child: Padding(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: 4),
-                                                      child: Text(
-                                                        'Daftar Akun Baru',
-                                                        style: TextStyle(
-                                                            color: register
-                                                                ? Colors.white
-                                                                : muted,
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontSize: 13),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
+                                            brandHero,
+                                            const SizedBox(height: 18),
+                                            _buildHeritageHighlights(),
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(height: 20),
-                                    ],
-                                    AnimatedSwitcher(
-                                      duration: MediaQuery.disableAnimationsOf(
-                                              context)
-                                          ? Duration.zero
-                                          : const Duration(milliseconds: 240),
-                                      switchInCurve: Curves.easeOutCubic,
-                                      switchOutCurve: Curves.easeInCubic,
-                                      transitionBuilder: (child, animation) {
-                                        final slide = Tween<Offset>(
-                                          begin: const Offset(0.03, 0),
-                                          end: Offset.zero,
-                                        ).animate(animation);
-                                        return FadeTransition(
-                                          opacity: animation,
-                                          child: SlideTransition(
-                                            position: slide,
-                                            child: child,
-                                          ),
-                                        );
-                                      },
-                                      child: _buildFormFields(
-                                        busy: busy,
-                                        isOtpStep: isOtpStep,
-                                        isForgotStep: isForgotStep,
-                                        register: register,
-                                      ),
                                     ),
-                                    AnimatedSwitcher(
-                                      duration:
-                                          const Duration(milliseconds: 220),
-                                      switchInCurve: Curves.easeOutCubic,
-                                      switchOutCurve: Curves.easeInCubic,
-                                      child: error != null
-                                          ? _AuthErrorBanner(
-                                              key: ValueKey<String>(error),
-                                              message: error,
-                                              onDismiss: _viewModel.clearError,
-                                            )
-                                          : const SizedBox.shrink(
-                                              key: ValueKey('no-auth-error'),
-                                            ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    _buildPrimaryActionButton(
-                                      busy: busy,
-                                      isOtpStep: isOtpStep,
-                                      isForgotStep: isForgotStep,
-                                      register: register,
+                                    Expanded(
+                                      flex: 6,
+                                      child: formCard,
                                     ),
                                   ],
                                 ),
-                              ),
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                headerBar,
+                                SizedBox(height: isCompact ? 18 : 28),
+                                brandHero,
+                                SizedBox(height: isCompact ? 18 : 24),
+                                formCard,
+                              ],
                             ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildHeaderBar(
+    BuildContext context, {
+    required bool busy,
+    required bool isOtpStep,
+    required bool isForgotStep,
+    required bool isCompact,
+  }) {
+    return Row(
+      children: [
+        if (Navigator.of(context).canPop() || isOtpStep || isForgotStep) ...[
+          Container(
+            decoration: BoxDecoration(
+              color: brown2,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: border),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+              onPressed: busy
+                  ? null
+                  : () {
+                      if (isOtpStep || isForgotStep) {
+                        _viewModel.exitSubStep();
+                      } else if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+              tooltip: 'Kembali',
+            ),
+          ),
+          SizedBox(width: isCompact ? 10 : 12),
+        ],
+        Container(
+          width: isCompact ? 32 : 36,
+          height: isCompact ? 32 : 36,
+          decoration: BoxDecoration(
+            color: green,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            'PL',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: isCompact ? 12 : 14,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Puthu Lanang',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              Text(
+                'Mobile Smart Takeaway App',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: muted, fontSize: 10),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBrandHero({
+    required bool isForgotStep,
+    required bool isOtpStep,
+    required bool isCompact,
+    required bool alignStart,
+  }) {
+    final crossAxis =
+        alignStart ? CrossAxisAlignment.start : CrossAxisAlignment.center;
+    final logoSize = isCompact ? 54.0 : 64.0;
+    final titleSize = isCompact ? 19.0 : 22.0;
+
+    return EntranceMotion(
+      index: 0,
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: crossAxis,
+          children: [
+            Container(
+              width: logoSize,
+              height: logoSize,
+              decoration: BoxDecoration(
+                color: green,
+                borderRadius: BorderRadius.circular(isCompact ? 14 : 16),
+              ),
+              child: Center(
+                child: Icon(
+                  Icons.local_fire_department,
+                  color: brown,
+                  size: isCompact ? 28 : 34,
+                ),
+              ),
+            ),
+            SizedBox(height: isCompact ? 12 : 16),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: Text(
+                isForgotStep
+                    ? 'Pulihkan Password'
+                    : (isOtpStep
+                        ? 'Verifikasi WhatsApp'
+                        : 'Puthu Lanang Malang'),
+                key: ValueKey<String>('$isForgotStep-$isOtpStep'),
+                textAlign: alignStart ? TextAlign.left : TextAlign.center,
+                style: TextStyle(
+                  color: cream,
+                  fontSize: titleSize,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              isForgotStep
+                  ? 'Masukkan nomor WA untuk reset sandi'
+                  : (isOtpStep
+                      ? 'Masukkan 4 digit kode yang dikirim via WA'
+                      : 'Pelanggan End-User Mobile App'),
+              textAlign: alignStart ? TextAlign.left : TextAlign.center,
+              style: const TextStyle(
+                color: gold,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeritageHighlights() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: brown2,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Resep Pusaka Sejak 1935 • Gerai Celaket',
+            style: TextStyle(
+              color: cream,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Pesan jajanan tradisional hangat lebih cepat, pantau antrean langsung, dan ambil tanpa menunggu lama.',
+            style: TextStyle(color: muted, fontSize: 12, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAuthFormCard(
+    BuildContext context, {
+    required bool busy,
+    required bool isOtpStep,
+    required bool isForgotStep,
+    required bool register,
+    required String? error,
+    required double cardPadding,
+  }) {
+    return EntranceMotion(
+      index: 1,
+      child: Container(
+        padding: EdgeInsets.all(cardPadding),
+        decoration: BoxDecoration(
+          color: brown2,
+          border: Border.all(color: border),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Form(
+          key: _formKey,
+          child: AutofillGroup(
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: Column(
+                children: [
+                  if (!isOtpStep && !isForgotStep) ...[
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: brown,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: border),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: AnimatedPressWrapper(
+                              pressedScale: 0.97,
+                              enabled: !busy,
+                              onTap: busy ? null : () => switchMode(false),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOutCubic,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: !register ? green : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4),
+                                    child: Text(
+                                      'Masuk Akun',
+                                      style: TextStyle(
+                                          color:
+                                              !register ? Colors.white : muted,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: AnimatedPressWrapper(
+                              pressedScale: 0.97,
+                              enabled: !busy,
+                              onTap: busy ? null : () => switchMode(true),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOutCubic,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: register ? green : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4),
+                                    child: Text(
+                                      'Daftar Akun Baru',
+                                      style: TextStyle(
+                                          color:
+                                              register ? Colors.white : muted,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 240),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      final slide = Tween<Offset>(
+                        begin: const Offset(0.03, 0),
+                        end: Offset.zero,
+                      ).animate(animation);
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: slide,
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: _buildFormFields(
+                      busy: busy,
+                      isOtpStep: isOtpStep,
+                      isForgotStep: isForgotStep,
+                      register: register,
+                    ),
+                  ),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    child: error != null
+                        ? _AuthErrorBanner(
+                            key: ValueKey<String>(error),
+                            message: error,
+                            onDismiss: _viewModel.clearError,
+                          )
+                        : const SizedBox.shrink(
+                            key: ValueKey('no-auth-error'),
+                          ),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildPrimaryActionButton(
+                    busy: busy,
+                    isOtpStep: isOtpStep,
+                    isForgotStep: isForgotStep,
+                    register: register,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
